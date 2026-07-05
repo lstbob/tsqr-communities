@@ -1,0 +1,13 @@
+global using TSQR.Common.Errors;
+global using TSQR.Common.Interactors;
+global using TSQR.Common.Results;
+global using TSQR.Communities.Domain;
+global using TSQR.Communities.Domain.Aggregates.CountryAggregate;
+global using TSQR.Communities.Domain.Aggregates.CityAggregate;
+global using TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate;
+global using TSQR.Communities.Domain.Aggregates.CommunityAggregate;
+global using CountryId = TSQR.Communities.Domain.Aggregates.CountryAggregate.CountryId;
+global using CityId = TSQR.Communities.Domain.Aggregates.CityAggregate.CityId;
+global using NeighbourhoodId = TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate.NeighbourhoodId;
+global using CommunityId = TSQR.Communities.Domain.Aggregates.CommunityAggregate.CommunityId;
+global using TSQR.Communities.Infrastructure.Dapper;
