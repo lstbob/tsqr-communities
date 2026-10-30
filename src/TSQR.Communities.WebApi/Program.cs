@@ -75,8 +75,8 @@ builder.Services.AddScoped<IRepository<City, CityId>, SqlRepository<City, CityId
 builder.Services.AddScoped<IRepository<Neighbourhood, NeighbourhoodId>, SqlRepository<Neighbourhood, NeighbourhoodId>>();
 builder.Services.AddScoped<IRepository<Community, CommunityId>, SqlRepository<Community, CommunityId>>();
 
-builder.Services.AddSingleton<IDashboardQueries>(_ => new DashboardQueries(connectionString));
-builder.Services.AddSingleton<IGeographyQueries>(_ => new GeographyQueries(connectionString));
+builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
+builder.Services.AddScoped<IGeographyQueries, GeographyQueries>();
 
 builder.Services.AddApplicationFeatures();
 
