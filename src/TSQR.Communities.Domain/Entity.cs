@@ -2,11 +2,11 @@ namespace TSQR.Communities.Domain;
 
 public abstract class Entity
 {
-    private List<IDomainEvent> _domainEvents = [];
-    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
-    public void AddDomainEvent(IDomainEvent eventItem) { _domainEvents ??= []; _domainEvents.Add(eventItem); }
-    public void RemoveDomainEvent(IDomainEvent eventItem) { _domainEvents?.Remove(eventItem); }
-    public void ClearDomainEvents() { _domainEvents?.Clear(); }
+    private readonly List<IDomainEvent> _domainEvents = [];
+    public IReadOnlyList<IDomainEvent> DomainEvents => _domainEvents;
+    public void AddDomainEvent(IDomainEvent eventItem) { ArgumentNullException.ThrowIfNull(eventItem); _domainEvents.Add(eventItem); }
+    public void RemoveDomainEvent(IDomainEvent eventItem) { _domainEvents.Remove(eventItem); }
+    public void ClearDomainEvents() { _domainEvents.Clear(); }
 }
 
 public abstract class Entity<TId>(TId id) : Entity where TId : notnull, ValueObject
