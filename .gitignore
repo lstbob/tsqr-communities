@@ -417,6 +417,4 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
-# Local NuGet configuration (contains env-var token references)
-NuGet.Config
-nuget.config
+# NuGet configuration is tracked; credentials come from GITHUB_PACKAGES_TOKEN.
