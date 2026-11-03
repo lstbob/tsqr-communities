@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TSQR.Communities.Application.NeighbourhoodCommands;
+using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 
 namespace TSQR.Communities.WebApi.Controllers;
@@ -23,7 +24,7 @@ public sealed class NeighbourhoodsController(ISqlUnitOfWork uow) : ControllerBas
 
 [ApiController]
 [Route("api/communities/neighbourhoods")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]
 public sealed class NeighbourhoodsCommandController(
     IInteractor<CreateNeighbourhoodCommand, Result<NeighbourhoodId>> createNeighbourhood
 ) : ControllerBase

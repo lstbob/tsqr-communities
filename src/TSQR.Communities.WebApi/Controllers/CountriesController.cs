@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TSQR.Communities.Application.CountryCommands;
+using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 
 namespace TSQR.Communities.WebApi.Controllers;
@@ -21,7 +22,7 @@ public sealed class CountriesController(ISqlUnitOfWork uow) : ControllerBase
 
 [ApiController]
 [Route("api/communities/countries")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]
 public sealed class CountriesCommandController(
     IInteractor<CreateCountryCommand, Result<CountryId>> createCountry
 ) : ControllerBase
