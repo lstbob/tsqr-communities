@@ -7,6 +7,7 @@ using TSQR.Communities.Application;
 using TSQR.Communities.Infrastructure.Dapper;
 using TSQR.Communities.Infrastructure.Dapper.Mappings;
 using TSQR.Communities.Infrastructure.Dapper.Repositories;
+using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 using TSQR.Communities.WebApi.Middleware;
 using TSQR.Communities.WebApi.Queries;
@@ -42,6 +43,12 @@ builder
 builder.Services.AddAuthorization(options =>
 {
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+
+    options.AddPolicy(AuthorizationPolicies.PlatformAdmin, policy =>
+        policy.RequireRole(AuthorizationRoles.Admin));
+
+    options.AddPolicy(AuthorizationPolicies.CommunityModerator, policy =>
+        policy.RequireRole(AuthorizationRoles.Admin, AuthorizationRoles.LocationCoordinator));
 });
 
 builder
