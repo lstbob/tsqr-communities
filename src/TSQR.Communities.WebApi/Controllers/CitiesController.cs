@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TSQR.Communities.Application.CityCommands;
+using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 
 namespace TSQR.Communities.WebApi.Controllers;
@@ -23,7 +24,7 @@ public sealed class CitiesController(ISqlUnitOfWork uow) : ControllerBase
 
 [ApiController]
 [Route("api/communities/cities")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]
 public sealed class CitiesCommandController(
     IInteractor<CreateCityCommand, Result<CityId>> createCity
 ) : ControllerBase
