@@ -119,7 +119,7 @@ public class QuickRegisterCommunityCommandHandlerTests
 
         public void Update(TAggregateRoot entity) { }
 
-        public void Delete(TAggregateRoot entity) => Items.Remove(entity);
+        public void Delete(TAggregateRoot entity, string? deletedBy = null) => Items.Remove(entity);
     }
 
     private sealed class FakeUnitOfWork : IUnitOfWork
