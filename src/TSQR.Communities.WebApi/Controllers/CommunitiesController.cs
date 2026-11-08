@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TSQR.Communities.Application.CommunityCommands;
+using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 
 namespace TSQR.Communities.WebApi.Controllers;
@@ -67,7 +68,7 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
 
 [ApiController]
 [Route("api/communities")]
-[Authorize]
+[Authorize(Policy = AuthorizationPolicies.CommunityModerator)]
 public sealed class CommunitiesCommandController(
     IInteractor<CreateCommunityCommand, Result<CommunityId>> createCommunity,
     IInteractor<UpdateCommunityCommand, Result> updateCommunity,
@@ -96,6 +97,7 @@ public sealed class CommunitiesCommandController(
     }
 
     [HttpPatch("{id}/confirm")]
+    [Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]
     public async Task<IActionResult> Confirm(int id)
     {
         var result = await confirmCommunity.ExecuteAsync(new ConfirmCommunityCommand(id));
@@ -105,7 +107,6 @@ public sealed class CommunitiesCommandController(
     }
 
     [HttpPost("quick-register")]
-    [AllowAnonymous]
     public async Task<IActionResult> QuickRegister([FromBody] QuickRegisterCommunityRequest request)
     {
         var result = await quickRegister.ExecuteAsync(
