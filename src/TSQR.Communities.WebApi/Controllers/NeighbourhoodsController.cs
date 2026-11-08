@@ -19,15 +19,23 @@ public sealed class NeighbourhoodsController(ISqlUnitOfWork uow) : ControllerBas
     {
         var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
 
-        const string filter = "WHERE (CAST(@cityId AS INTEGER) IS NULL OR CityId = @cityId)";
+        const string filter = @"WHERE n.DeletedAt IS NULL
+                  AND (CAST(@cityId AS INTEGER) IS NULL OR n.CityId = @cityId)
+                  AND EXISTS (
+                      SELECT 1
+                      FROM Cities ci
+                      JOIN Countries co ON co.Id = ci.CountryId
+                      WHERE ci.Id = n.CityId
+                        AND ci.DeletedAt IS NULL
+                        AND co.DeletedAt IS NULL)";
         var totalCount = await uow.Connection.ExecuteScalarAsync<int>(
-            $"SELECT COUNT(*) FROM Neighbourhoods {filter}", new { cityId });
+            $"SELECT COUNT(*) FROM Neighbourhoods n {filter}", new { cityId });
 
         var rows = await uow.Connection.QueryAsync<NeighbourhoodListItem>(
-            $@"SELECT Id, Name, CityId
-               FROM Neighbourhoods
+            $@"SELECT n.Id, n.Name, n.CityId
+               FROM Neighbourhoods n
                {filter}
-               ORDER BY Name, Id
+               ORDER BY n.Name, n.Id
                OFFSET @offset LIMIT @pageSize",
             new
             {

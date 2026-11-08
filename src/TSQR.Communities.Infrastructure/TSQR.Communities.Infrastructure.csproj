@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TSQR.Communities.WebApi" />
+    <InternalsVisibleTo Include="TSQR.Communities.Tests" />
   </ItemGroup>
 </Project>
