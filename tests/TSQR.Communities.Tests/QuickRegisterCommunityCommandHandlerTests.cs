@@ -74,6 +74,30 @@ public class QuickRegisterCommunityCommandHandlerTests
         Assert.Equal(1, geography.NeighbourhoodCalls);
     }
 
+    [Fact]
+    public async Task ExecuteAsync_NewGeography_CreatesHierarchyAndCommitsOnce()
+    {
+        var uow = new FakeUnitOfWork();
+        var countries = new FakeRepository<Country, CountryId>(uow);
+        var cities = new FakeRepository<City, CityId>(uow);
+        var neighbourhoods = new FakeRepository<Neighbourhood, NeighbourhoodId>(uow);
+        var communities = new FakeRepository<Community, CommunityId>(uow);
+        var geography = new FakeGeographyQueries();
+        var handler = new QuickRegisterCommunityCommandHandler(
+            countries, cities, neighbourhoods, communities, geography);
+
+        var result = await handler.ExecuteAsync(
+            new QuickRegisterCommunityCommand(
+                "Portugal", "Lisbon", "Alfama", "Foo Bar", "A community", null, null));
+
+        Assert.True(result.IsSuccess);
+        Assert.Single(countries.Items);
+        Assert.Single(cities.Items);
+        Assert.Single(neighbourhoods.Items);
+        Assert.Single(communities.Items);
+        Assert.Equal(1, uow.SaveCount);
+    }
+
     private sealed class FakeRepository<TAggregateRoot, TId>(FakeUnitOfWork uow)
         : IRepository<TAggregateRoot, TId>
         where TAggregateRoot : class, IAggregateRoot

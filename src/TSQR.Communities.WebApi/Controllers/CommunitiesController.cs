@@ -17,11 +17,9 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
         [FromQuery] string? city,
         [FromQuery] int? status,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 50)
+        [FromQuery] int pageSize = Pagination.DefaultPageSize)
     {
-        if (page < 1) page = 1;
-        if (pageSize < 1) pageSize = 50;
-        if (pageSize > 200) pageSize = 200;
+        var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
 
         const string filter = @"FROM Communities c
                     JOIN Neighbourhoods n ON n.Id = c.NeighbourhoodId
@@ -31,7 +29,14 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
                       AND (@city IS NULL OR ci.Name ILIKE '%' || @city || '%')
                       AND (CAST(@status AS INTEGER) IS NULL OR c.Status = @status)";
 
-        var args = new { country, city, status, offset = (page - 1) * pageSize, pageSize };
+        var args = new
+        {
+            country,
+            city,
+            status,
+            offset = ((long)normalizedPage - 1) * normalizedPageSize,
+            pageSize = normalizedPageSize,
+        };
 
         var totalCount = await uow.Connection.ExecuteScalarAsync<int>($"SELECT COUNT(*) {filter}", args);
 
@@ -40,10 +45,10 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
                            CASE c.Status WHEN 1 THEN 'PendingConfirmation' WHEN 2 THEN 'Active' WHEN 3 THEN 'Suspended' WHEN 4 THEN 'Archived' END AS StatusName,
                            n.Name AS Neighbourhood, ci.Name AS City, co.Name AS Country
                     {filter}
-                    ORDER BY c.CreatedAt DESC
+                    ORDER BY c.CreatedAt DESC, c.Id DESC
                     OFFSET @offset LIMIT @pageSize";
         var rows = await uow.Connection.QueryAsync<CommunityListItem>(sql, args);
-        return new PagedResult<CommunityListItem>(rows.ToList(), totalCount, page, pageSize);
+        return new PagedResult<CommunityListItem>(rows.ToList(), totalCount, normalizedPage, normalizedPageSize);
     }
 
     [HttpGet("{id}")]
