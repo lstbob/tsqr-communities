@@ -19,15 +19,19 @@ public sealed class CitiesController(ISqlUnitOfWork uow) : ControllerBase
     {
         var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
 
-        const string filter = "WHERE (CAST(@countryId AS INTEGER) IS NULL OR CountryId = @countryId)";
+        const string filter = @"WHERE c.DeletedAt IS NULL
+                  AND (CAST(@countryId AS INTEGER) IS NULL OR c.CountryId = @countryId)
+                  AND EXISTS (
+                      SELECT 1 FROM Countries co
+                      WHERE co.Id = c.CountryId AND co.DeletedAt IS NULL)";
         var totalCount = await uow.Connection.ExecuteScalarAsync<int>(
-            $"SELECT COUNT(*) FROM Cities {filter}", new { countryId });
+            $"SELECT COUNT(*) FROM Cities c {filter}", new { countryId });
 
         var rows = await uow.Connection.QueryAsync<CityListItem>(
-            $@"SELECT Id, Name, CountryId
-               FROM Cities
+            $@"SELECT c.Id, c.Name, c.CountryId
+               FROM Cities c
                {filter}
-               ORDER BY Name, Id
+               ORDER BY c.Name, c.Id
                OFFSET @offset LIMIT @pageSize",
             new
             {

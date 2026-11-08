@@ -26,6 +26,18 @@ public sealed class Community : Entity<CommunityId>, IAggregateRoot
         CreatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Restores persisted values when the aggregate is rehydrated. New
+    /// communities still go through the public constructor and start in
+    /// <see cref="CommunityStatus.PendingConfirmation"/>.
+    /// </summary>
+    internal void SetPersistedState(string slug, CommunityStatus status, DateTime createdAt)
+    {
+        Slug = slug;
+        Status = status;
+        CreatedAt = createdAt;
+    }
+
     public void Confirm() { Status = CommunityStatus.Active; }
     public void Suspend() { Status = CommunityStatus.Suspended; }
     public void Archive() { Status = CommunityStatus.Archived; }

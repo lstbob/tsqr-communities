@@ -18,12 +18,15 @@ public sealed class CountriesController(ISqlUnitOfWork uow) : ControllerBase
     {
         var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
 
-        var totalCount = await uow.Connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Countries");
+        const string filter = "WHERE DeletedAt IS NULL";
+        var totalCount = await uow.Connection.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Countries {filter}");
         var rows = await uow.Connection.QueryAsync<CountryListItem>(
-            @"SELECT Id, Name, Code
-              FROM Countries
-              ORDER BY Name, Id
-              OFFSET @offset LIMIT @pageSize",
+            $@"SELECT Id, Name, Code
+               FROM Countries
+               {filter}
+               ORDER BY Name, Id
+               OFFSET @offset LIMIT @pageSize",
             new
             {
                 offset = ((long)normalizedPage - 1) * normalizedPageSize,

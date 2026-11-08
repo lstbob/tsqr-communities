@@ -6,5 +6,5 @@ public interface IRepository<TAggregateRoot, TId> where TAggregateRoot : IAggreg
     Task<TAggregateRoot?> GetByIdAsync(TId id, CancellationToken cancellationToken = default);
     Task AddAsync(TAggregateRoot entity, CancellationToken cancellationToken = default);
     void Update(TAggregateRoot entity);
-    void Delete(TAggregateRoot entity);
+    void Delete(TAggregateRoot entity, string? deletedBy = null);
 }
