@@ -25,7 +25,11 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
                     JOIN Neighbourhoods n ON n.Id = c.NeighbourhoodId
                     JOIN Cities ci ON ci.Id = n.CityId
                     JOIN Countries co ON co.Id = ci.CountryId
-                    WHERE (@country IS NULL OR co.Name ILIKE '%' || @country || '%')
+                    WHERE c.DeletedAt IS NULL
+                      AND n.DeletedAt IS NULL
+                      AND ci.DeletedAt IS NULL
+                      AND co.DeletedAt IS NULL
+                      AND (@country IS NULL OR co.Name ILIKE '%' || @country || '%')
                       AND (@city IS NULL OR ci.Name ILIKE '%' || @city || '%')
                       AND (CAST(@status AS INTEGER) IS NULL OR c.Status = @status)";
 
@@ -64,7 +68,11 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
                     JOIN Neighbourhoods n ON n.Id = c.NeighbourhoodId
                     JOIN Cities ci ON ci.Id = n.CityId
                     JOIN Countries co ON co.Id = ci.CountryId
-                    WHERE c.Id = @id";
+                    WHERE c.Id = @id
+                      AND c.DeletedAt IS NULL
+                      AND n.DeletedAt IS NULL
+                      AND ci.DeletedAt IS NULL
+                      AND co.DeletedAt IS NULL";
         var result = await uow.Connection.QuerySingleOrDefaultAsync<CommunityDetail>(sql, new { id });
         if (result is null) return NotFound();
         return result;
