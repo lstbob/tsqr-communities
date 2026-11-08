@@ -12,11 +12,26 @@ namespace TSQR.Communities.WebApi.Controllers;
 public sealed class CountriesController(ISqlUnitOfWork uow) : ControllerBase
 {
     [HttpGet]
-    public async Task<List<CountryListItem>> GetAll()
+    public async Task<PagedResult<CountryListItem>> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = Pagination.DefaultPageSize)
     {
+        var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
+
+        var totalCount = await uow.Connection.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM Countries");
         var rows = await uow.Connection.QueryAsync<CountryListItem>(
-            "SELECT Id, Name, Code FROM Countries ORDER BY Name");
-        return rows.ToList();
+            @"SELECT Id, Name, Code
+              FROM Countries
+              ORDER BY Name, Id
+              OFFSET @offset LIMIT @pageSize",
+            new
+            {
+                offset = ((long)normalizedPage - 1) * normalizedPageSize,
+                pageSize = normalizedPageSize,
+            });
+
+        return new PagedResult<CountryListItem>(
+            rows.ToList(), totalCount, normalizedPage, normalizedPageSize);
     }
 }
 
