@@ -21,6 +21,10 @@ public sealed class QuickRegisterCommunityCommandHandler(
         if (countryName.Length == 0 || cityName.Length == 0 || neighbourhoodName.Length == 0)
             return Result<CommunityId>.Failure(new ValidationError("InvalidLocation", "Country, city and neighbourhood are required."));
 
+        // All repositories and GeographyQueries share the scoped ISqlUnitOfWork.
+        // Keep the hierarchy and community inserts in one transaction and commit
+        // once at the end, so a failure rolls the whole registration back.
+        //
         // Find-or-create each level of the hierarchy so registrations for the same
         // place reuse the existing Country/City/Neighbourhood rather than duplicating them.
         var countryId = await geography.FindCountryIdByNameAsync(countryName, ct);
@@ -30,7 +34,6 @@ public sealed class QuickRegisterCommunityCommandHandler(
             if (code.Length == 0) code = "N/A";
             var country = new Country(countryName, code);
             await countryRepo.AddAsync(country, ct);
-            await countryRepo.UnitOfWork.SaveChangesAsync(ct);
             countryId = country.Id.Value;
         }
 
@@ -39,7 +42,6 @@ public sealed class QuickRegisterCommunityCommandHandler(
         {
             var city = new City(cityName, countryId.Value);
             await cityRepo.AddAsync(city, ct);
-            await cityRepo.UnitOfWork.SaveChangesAsync(ct);
             cityId = city.Id.Value;
         }
 
@@ -48,7 +50,6 @@ public sealed class QuickRegisterCommunityCommandHandler(
         {
             var neighbourhood = new Neighbourhood(neighbourhoodName, cityId.Value);
             await neighbourhoodRepo.AddAsync(neighbourhood, ct);
-            await neighbourhoodRepo.UnitOfWork.SaveChangesAsync(ct);
             neighbourhoodId = neighbourhood.Id.Value;
         }
 
