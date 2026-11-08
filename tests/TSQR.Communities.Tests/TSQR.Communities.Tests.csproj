@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TSQR.Communities.Domain\TSQR.Communities.Domain.csproj" />
     <ProjectReference Include="..\..\src\TSQR.Communities.Application\TSQR.Communities.Application.csproj" />
+    <ProjectReference Include="..\..\src\TSQR.Communities.WebApi\TSQR.Communities.WebApi.csproj" />
   </ItemGroup>
 
 </Project>

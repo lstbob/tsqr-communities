@@ -12,13 +12,32 @@ namespace TSQR.Communities.WebApi.Controllers;
 public sealed class CitiesController(ISqlUnitOfWork uow) : ControllerBase
 {
     [HttpGet]
-    public async Task<List<CityListItem>> GetAll([FromQuery] int? countryId)
+    public async Task<PagedResult<CityListItem>> GetAll(
+        [FromQuery] int? countryId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = Pagination.DefaultPageSize)
     {
-        var sql = countryId.HasValue
-            ? "SELECT Id, Name, CountryId FROM Cities WHERE CountryId = @countryId ORDER BY Name"
-            : "SELECT Id, Name, CountryId FROM Cities ORDER BY Name";
-        var rows = await uow.Connection.QueryAsync<CityListItem>(sql, new { countryId });
-        return rows.ToList();
+        var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
+
+        const string filter = "WHERE (CAST(@countryId AS INTEGER) IS NULL OR CountryId = @countryId)";
+        var totalCount = await uow.Connection.ExecuteScalarAsync<int>(
+            $"SELECT COUNT(*) FROM Cities {filter}", new { countryId });
+
+        var rows = await uow.Connection.QueryAsync<CityListItem>(
+            $@"SELECT Id, Name, CountryId
+               FROM Cities
+               {filter}
+               ORDER BY Name, Id
+               OFFSET @offset LIMIT @pageSize",
+            new
+            {
+                countryId,
+                offset = ((long)normalizedPage - 1) * normalizedPageSize,
+                pageSize = normalizedPageSize,
+            });
+
+        return new PagedResult<CityListItem>(
+            rows.ToList(), totalCount, normalizedPage, normalizedPageSize);
     }
 }
 
