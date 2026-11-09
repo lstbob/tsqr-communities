@@ -1,9 +1,10 @@
-namespace TSQR.Communities.Infrastructure.Dapper.Repositories;
+namespace TSQR.Communities.Infrastructure.Dapper.Queries;
 
 public sealed class DashboardQueries(ISqlUnitOfWork uow) : IDashboardQueries
 {
     public async Task<DashboardStatsData> GetStatsAsync(CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var db = uow.Connection;
 
         // CommunityStatus: PendingConfirmation=1, Active=2, Suspended=3, Archived=4

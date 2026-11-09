@@ -1,4 +1,4 @@
-namespace TSQR.Communities.Domain;
+namespace TSQR.Communities.Application.Queries;
 
 // Read-side lookups used to resolve an existing Country/City/Neighbourhood by name
 // during quick registration, so the hierarchy is de-duplicated rather than

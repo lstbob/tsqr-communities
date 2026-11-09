@@ -10,4 +10,4 @@ global using CountryId = TSQR.Communities.Domain.Aggregates.CountryAggregate.Cou
 global using CityId = TSQR.Communities.Domain.Aggregates.CityAggregate.CityId;
 global using NeighbourhoodId = TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate.NeighbourhoodId;
 global using CommunityId = TSQR.Communities.Domain.Aggregates.CommunityAggregate.CommunityId;
-global using TSQR.Communities.Infrastructure.Dapper;
+global using TSQR.Communities.Application.Queries;
