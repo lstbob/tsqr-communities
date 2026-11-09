@@ -9,7 +9,7 @@ namespace TSQR.Communities.WebApi.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/communities/neighbourhoods")]
-public sealed class NeighbourhoodsController(ISqlUnitOfWork uow) : ControllerBase
+public sealed class NeighbourhoodsController(ICommunityQueries queries) : ControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<NeighbourhoodListItem>> GetAll(
@@ -18,34 +18,8 @@ public sealed class NeighbourhoodsController(ISqlUnitOfWork uow) : ControllerBas
         [FromQuery] int pageSize = Pagination.DefaultPageSize)
     {
         var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
-
-        const string filter = @"WHERE n.DeletedAt IS NULL
-                  AND (CAST(@cityId AS INTEGER) IS NULL OR n.CityId = @cityId)
-                  AND EXISTS (
-                      SELECT 1
-                      FROM Cities ci
-                      JOIN Countries co ON co.Id = ci.CountryId
-                      WHERE ci.Id = n.CityId
-                        AND ci.DeletedAt IS NULL
-                        AND co.DeletedAt IS NULL)";
-        var totalCount = await uow.Connection.ExecuteScalarAsync<int>(
-            $"SELECT COUNT(*) FROM Neighbourhoods n {filter}", new { cityId });
-
-        var rows = await uow.Connection.QueryAsync<NeighbourhoodListItem>(
-            $@"SELECT n.Id, n.Name, n.CityId
-               FROM Neighbourhoods n
-               {filter}
-               ORDER BY n.Name, n.Id
-               OFFSET @offset LIMIT @pageSize",
-            new
-            {
-                cityId,
-                offset = ((long)normalizedPage - 1) * normalizedPageSize,
-                pageSize = normalizedPageSize,
-            });
-
-        return new PagedResult<NeighbourhoodListItem>(
-            rows.ToList(), totalCount, normalizedPage, normalizedPageSize);
+        return await queries.GetNeighbourhoodsAsync(
+            cityId, normalizedPage, normalizedPageSize);
     }
 }
 
