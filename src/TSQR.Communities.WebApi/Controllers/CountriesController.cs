@@ -9,7 +9,7 @@ namespace TSQR.Communities.WebApi.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/communities/countries")]
-public sealed class CountriesController(ISqlUnitOfWork uow) : ControllerBase
+public sealed class CountriesController(ICommunityQueries queries) : ControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<CountryListItem>> GetAll(
@@ -17,24 +17,7 @@ public sealed class CountriesController(ISqlUnitOfWork uow) : ControllerBase
         [FromQuery] int pageSize = Pagination.DefaultPageSize)
     {
         var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
-
-        const string filter = "WHERE DeletedAt IS NULL";
-        var totalCount = await uow.Connection.ExecuteScalarAsync<int>(
-            $"SELECT COUNT(*) FROM Countries {filter}");
-        var rows = await uow.Connection.QueryAsync<CountryListItem>(
-            $@"SELECT Id, Name, Code
-               FROM Countries
-               {filter}
-               ORDER BY Name, Id
-               OFFSET @offset LIMIT @pageSize",
-            new
-            {
-                offset = ((long)normalizedPage - 1) * normalizedPageSize,
-                pageSize = normalizedPageSize,
-            });
-
-        return new PagedResult<CountryListItem>(
-            rows.ToList(), totalCount, normalizedPage, normalizedPageSize);
+        return await queries.GetCountriesAsync(normalizedPage, normalizedPageSize);
     }
 }
 

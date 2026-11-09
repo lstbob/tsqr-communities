@@ -9,7 +9,7 @@ namespace TSQR.Communities.WebApi.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/communities")]
-public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBase
+public sealed class CommunitiesReadController(ICommunityQueries queries) : ControllerBase
 {
     [HttpGet]
     public async Task<PagedResult<CommunityListItem>> GetAll(
@@ -20,60 +20,14 @@ public sealed class CommunitiesReadController(ISqlUnitOfWork uow) : ControllerBa
         [FromQuery] int pageSize = Pagination.DefaultPageSize)
     {
         var (normalizedPage, normalizedPageSize) = Pagination.Normalize(page, pageSize);
-
-        const string filter = @"FROM Communities c
-                    JOIN Neighbourhoods n ON n.Id = c.NeighbourhoodId
-                    JOIN Cities ci ON ci.Id = n.CityId
-                    JOIN Countries co ON co.Id = ci.CountryId
-                    WHERE c.DeletedAt IS NULL
-                      AND n.DeletedAt IS NULL
-                      AND ci.DeletedAt IS NULL
-                      AND co.DeletedAt IS NULL
-                      AND (@country IS NULL OR co.Name ILIKE '%' || @country || '%')
-                      AND (@city IS NULL OR ci.Name ILIKE '%' || @city || '%')
-                      AND (CAST(@status AS INTEGER) IS NULL OR c.Status = @status)";
-
-        var args = new
-        {
-            country,
-            city,
-            status,
-            offset = ((long)normalizedPage - 1) * normalizedPageSize,
-            pageSize = normalizedPageSize,
-        };
-
-        var totalCount = await uow.Connection.ExecuteScalarAsync<int>($"SELECT COUNT(*) {filter}", args);
-
-        var sql = $@"SELECT c.Id, c.Name, c.Slug, c.ContactEmail, c.ContactPhone,
-                           CAST(c.Status AS INTEGER) AS Status,
-                           CASE c.Status WHEN 1 THEN 'PendingConfirmation' WHEN 2 THEN 'Active' WHEN 3 THEN 'Suspended' WHEN 4 THEN 'Archived' END AS StatusName,
-                           n.Name AS Neighbourhood, ci.Name AS City, co.Name AS Country
-                    {filter}
-                    ORDER BY c.CreatedAt DESC, c.Id DESC
-                    OFFSET @offset LIMIT @pageSize";
-        var rows = await uow.Connection.QueryAsync<CommunityListItem>(sql, args);
-        return new PagedResult<CommunityListItem>(rows.ToList(), totalCount, normalizedPage, normalizedPageSize);
+        return await queries.GetCommunitiesAsync(
+            country, city, status, normalizedPage, normalizedPageSize);
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<CommunityDetail>> GetById(int id)
     {
-        var sql = @"SELECT c.Id, c.NeighbourhoodId, c.Name, c.Slug, c.Description,
-                           c.ContactEmail, c.ContactPhone,
-                           CAST(c.Status AS INTEGER) AS Status,
-                           CASE c.Status WHEN 1 THEN 'PendingConfirmation' WHEN 2 THEN 'Active' WHEN 3 THEN 'Suspended' WHEN 4 THEN 'Archived' END AS StatusName,
-                           c.CreatedAt,
-                           n.Name AS Neighbourhood, ci.Name AS City, co.Name AS Country
-                    FROM Communities c
-                    JOIN Neighbourhoods n ON n.Id = c.NeighbourhoodId
-                    JOIN Cities ci ON ci.Id = n.CityId
-                    JOIN Countries co ON co.Id = ci.CountryId
-                    WHERE c.Id = @id
-                      AND c.DeletedAt IS NULL
-                      AND n.DeletedAt IS NULL
-                      AND ci.DeletedAt IS NULL
-                      AND co.DeletedAt IS NULL";
-        var result = await uow.Connection.QuerySingleOrDefaultAsync<CommunityDetail>(sql, new { id });
+        var result = await queries.GetCommunityByIdAsync(id);
         if (result is null) return NotFound();
         return result;
     }
