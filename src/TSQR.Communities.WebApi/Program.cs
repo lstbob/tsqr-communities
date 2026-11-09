@@ -6,7 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using TSQR.Communities.Application;
 using TSQR.Communities.Infrastructure.Dapper;
 using TSQR.Communities.Infrastructure.Dapper.Mappings;
-using TSQR.Communities.Infrastructure.Dapper.Repositories;
+using TSQR.Communities.Infrastructure.Dapper.Queries;
 using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 using TSQR.Communities.WebApi.Middleware;
@@ -82,6 +82,7 @@ builder.Services.AddScoped<IRepository<City, CityId>, SqlRepository<City, CityId
 builder.Services.AddScoped<IRepository<Neighbourhood, NeighbourhoodId>, SqlRepository<Neighbourhood, NeighbourhoodId>>();
 builder.Services.AddScoped<IRepository<Community, CommunityId>, SqlRepository<Community, CommunityId>>();
 
+builder.Services.AddScoped<ICommunityQueries, CommunityQueries>();
 builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
 builder.Services.AddScoped<IGeographyQueries, GeographyQueries>();
 

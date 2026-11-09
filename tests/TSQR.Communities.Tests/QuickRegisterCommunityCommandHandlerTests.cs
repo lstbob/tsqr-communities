@@ -1,6 +1,7 @@
 using TSQR.Common.Errors;
 using TSQR.Common.Results;
 using TSQR.Communities.Application.CommunityCommands;
+using TSQR.Communities.Application.Queries;
 using TSQR.Communities.Domain;
 using TSQR.Communities.Domain.Aggregates.CityAggregate;
 using TSQR.Communities.Domain.Aggregates.CommunityAggregate;
