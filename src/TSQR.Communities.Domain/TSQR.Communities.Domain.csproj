@@ -6,7 +6,7 @@
     <RootNamespace>TSQR.Communities.Domain</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TSQR.Common" Version="1.1.0" />
+    <PackageReference Include="TSQR.Common" Version="1.2.0" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TSQR.Communities.Infrastructure" />
