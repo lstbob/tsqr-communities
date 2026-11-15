@@ -3,6 +3,7 @@ global using TSQR.Communities.Domain.Aggregates.CountryAggregate;
 global using TSQR.Communities.Domain.Aggregates.CityAggregate;
 global using TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate;
 global using TSQR.Communities.Domain.Aggregates.CommunityAggregate;
+global using TSQR.Communities.Domain.ValueObjects;
 global using TSQR.Communities.Application.Queries;
 global using TSQR.Common.Events;
 global using TSQR.Common.Errors;

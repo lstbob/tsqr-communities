@@ -24,7 +24,8 @@ public abstract class Entity<TId>(TId id) : Entity where TId : notnull, ValueObj
     private TId _id = id;
     public TId Id => _id;
     internal void SetAssignedId(TId id) { _id = id; }
-    public bool IsTransient() => Id.Equals(default(TId));
+    public bool IsTransient() =>
+        Id is IIntegerId integerId ? integerId.Value <= 0 : Id.Equals(default(TId));
     public override bool Equals(object? obj) { return obj is Entity<TId> other && Id.Equals(other.Id); }
     public override int GetHashCode() => Id.GetHashCode();
     public static bool operator ==(Entity<TId> left, Entity<TId> right) => Equals(left, right);

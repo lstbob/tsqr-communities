@@ -37,7 +37,7 @@ public sealed class CountryMapping : ISqlEntityMapping<Country>
         if (row is null)
             return null;
 
-        var country = new Country(row.Name, row.Code);
+        var country = new Country(row.Name, CountryCode.FromPersisted(row.Code));
         country.SetAssignedId(new CountryId(row.Id));
         country.SetRowVersion(row.RowVersion);
         return country;
@@ -48,13 +48,17 @@ public sealed class CountryMapping : ISqlEntityMapping<Country>
             "SELECT xmin::text::bigint FROM Countries WHERE Id = @Id",
             new { Id = id });
 
-    public object ToInsertParameters(Country entity) => new { entity.Name, entity.Code };
+    public object ToInsertParameters(Country entity) => new
+    {
+        entity.Name,
+        Code = entity.Code.Value,
+    };
 
     public object ToUpdateParameters(Country entity) => new
     {
         Id = entity.Id.Value,
         entity.Name,
-        entity.Code,
+        Code = entity.Code.Value,
         entity.RowVersion,
     };
 

@@ -46,4 +46,12 @@ public sealed class SqlEntityMappingHardeningTests
             Assert.Contains("xmin::text::bigint = @RowVersion", mapping.DeleteSql);
         }
     }
+
+    [Fact]
+    public void CommunityUpdateDoesNotRewriteTheSlug()
+    {
+        var mapping = new CommunityMapping();
+
+        Assert.DoesNotContain("Slug", mapping.UpdateSql, StringComparison.OrdinalIgnoreCase);
+    }
 }

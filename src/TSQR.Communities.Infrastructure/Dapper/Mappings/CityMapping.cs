@@ -37,7 +37,7 @@ public sealed class CityMapping : ISqlEntityMapping<City>
         if (row is null)
             return null;
 
-        var city = new City(row.Name, row.CountryId);
+        var city = new City(row.Name, new CountryId(row.CountryId));
         city.SetAssignedId(new CityId(row.Id));
         city.SetRowVersion(row.RowVersion);
         return city;
@@ -48,7 +48,11 @@ public sealed class CityMapping : ISqlEntityMapping<City>
             "SELECT xmin::text::bigint FROM Cities WHERE Id = @Id",
             new { Id = id });
 
-    public object ToInsertParameters(City entity) => new { entity.Name, entity.CountryId };
+    public object ToInsertParameters(City entity) => new
+    {
+        entity.Name,
+        CountryId = entity.CountryId.Value,
+    };
 
     public object ToUpdateParameters(City entity) => new
     {

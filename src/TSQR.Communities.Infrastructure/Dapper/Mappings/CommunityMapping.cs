@@ -33,7 +33,7 @@ public sealed class CommunityMapping : ISqlEntityMapping<Community>
 
     public string UpdateSql =>
         @"UPDATE Communities
-          SET Name = @Name, Slug = @Slug, Description = @Description,
+          SET Name = @Name, Description = @Description,
               ContactEmail = @ContactEmail, ContactPhone = @ContactPhone, Status = @Status
           WHERE Id = @Id AND DeletedAt IS NULL AND xmin::text::bigint = @RowVersion
           RETURNING xmin::text::bigint";
@@ -50,7 +50,7 @@ public sealed class CommunityMapping : ISqlEntityMapping<Community>
             return null;
 
         var community = new Community(
-            row.NeighbourhoodId,
+            new NeighbourhoodId(row.NeighbourhoodId),
             row.Name,
             row.Description,
             row.ContactEmail,
@@ -68,7 +68,7 @@ public sealed class CommunityMapping : ISqlEntityMapping<Community>
 
     public object ToInsertParameters(Community entity) => new
     {
-        entity.NeighbourhoodId,
+        NeighbourhoodId = entity.NeighbourhoodId.Value,
         entity.Name,
         entity.Slug,
         entity.Description,
@@ -82,7 +82,6 @@ public sealed class CommunityMapping : ISqlEntityMapping<Community>
     {
         Id = entity.Id.Value,
         entity.Name,
-        entity.Slug,
         entity.Description,
         entity.ContactEmail,
         entity.ContactPhone,

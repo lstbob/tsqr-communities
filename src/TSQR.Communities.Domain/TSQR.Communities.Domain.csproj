@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="TSQR.Communities.Infrastructure" />
+    <InternalsVisibleTo Include="TSQR.Communities.Tests" />
   </ItemGroup>
 </Project>

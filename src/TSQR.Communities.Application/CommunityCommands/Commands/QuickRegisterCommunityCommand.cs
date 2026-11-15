@@ -30,30 +30,32 @@ public sealed class QuickRegisterCommunityCommandHandler(
         var countryId = await geography.FindCountryIdByNameAsync(countryName, ct);
         if (countryId is null)
         {
-            var code = new string(countryName.Where(char.IsLetter).Take(3).ToArray()).ToUpperInvariant();
-            if (code.Length == 0) code = "N/A";
-            var country = new Country(countryName, code);
+            var codeResult = CountryCode.FromName(countryName);
+            if (codeResult.IsFailure)
+                return Result<CommunityId>.Failure(codeResult.Error);
+
+            var country = new Country(countryName, codeResult.Value);
             await countryRepo.AddAsync(country, ct);
-            countryId = country.Id.Value;
+            countryId = country.Id;
         }
 
-        var cityId = await geography.FindCityIdByNameAsync(countryId.Value, cityName, ct);
+        var cityId = await geography.FindCityIdByNameAsync(countryId, cityName, ct);
         if (cityId is null)
         {
-            var city = new City(cityName, countryId.Value);
+            var city = new City(cityName, countryId);
             await cityRepo.AddAsync(city, ct);
-            cityId = city.Id.Value;
+            cityId = city.Id;
         }
 
-        var neighbourhoodId = await geography.FindNeighbourhoodIdByNameAsync(cityId.Value, neighbourhoodName, ct);
+        var neighbourhoodId = await geography.FindNeighbourhoodIdByNameAsync(cityId, neighbourhoodName, ct);
         if (neighbourhoodId is null)
         {
-            var neighbourhood = new Neighbourhood(neighbourhoodName, cityId.Value);
+            var neighbourhood = new Neighbourhood(neighbourhoodName, cityId);
             await neighbourhoodRepo.AddAsync(neighbourhood, ct);
-            neighbourhoodId = neighbourhood.Id.Value;
+            neighbourhoodId = neighbourhood.Id;
         }
 
-        var community = new Community(neighbourhoodId.Value, command.Name, command.Description, command.ContactEmail, command.ContactPhone);
+        var community = new Community(neighbourhoodId, command.Name, command.Description, command.ContactEmail, command.ContactPhone);
         await communityRepo.AddAsync(community, ct);
         await communityRepo.UnitOfWork.SaveChangesAsync(ct);
         return community.Id;
