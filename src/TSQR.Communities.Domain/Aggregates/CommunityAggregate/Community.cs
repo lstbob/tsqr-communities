@@ -2,7 +2,7 @@ namespace TSQR.Communities.Domain.Aggregates.CommunityAggregate;
 
 public sealed class Community : Entity<CommunityId>, IAggregateRoot
 {
-    public int NeighbourhoodId { get; private set; }
+    public NeighbourhoodId NeighbourhoodId { get; private set; }
     public string Name { get; private set; }
     public string Slug { get; private set; }
     public string Description { get; private set; }
@@ -11,11 +11,23 @@ public sealed class Community : Entity<CommunityId>, IAggregateRoot
     public CommunityStatus Status { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
-    private Community() : base(default!) { Name = null!; Slug = null!; Description = null!; }
+    private Community() : base(default!)
+    {
+        NeighbourhoodId = null!;
+        Name = null!;
+        Slug = null!;
+        Description = null!;
+    }
 
-    public Community(int neighbourhoodId, string name, string description, string? contactEmail, string? contactPhone)
+    public Community(NeighbourhoodId neighbourhoodId, string name, string description, string? contactEmail, string? contactPhone)
         : base(new CommunityId(0))
     {
+        ArgumentNullException.ThrowIfNull(neighbourhoodId);
+        if (neighbourhoodId.Value <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(neighbourhoodId),
+                "A community must reference an existing neighbourhood.");
+
         NeighbourhoodId = neighbourhoodId;
         Name = name;
         Slug = GenerateSlug(name);
@@ -44,7 +56,6 @@ public sealed class Community : Entity<CommunityId>, IAggregateRoot
     public void UpdateDetails(string name, string description, string? contactEmail, string? contactPhone)
     {
         Name = name;
-        Slug = GenerateSlug(name);
         Description = description;
         ContactEmail = contactEmail;
         ContactPhone = contactPhone;

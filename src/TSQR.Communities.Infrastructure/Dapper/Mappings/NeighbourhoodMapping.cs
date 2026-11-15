@@ -37,7 +37,7 @@ public sealed class NeighbourhoodMapping : ISqlEntityMapping<Neighbourhood>
         if (row is null)
             return null;
 
-        var neighbourhood = new Neighbourhood(row.Name, row.CityId);
+        var neighbourhood = new Neighbourhood(row.Name, new CityId(row.CityId));
         neighbourhood.SetAssignedId(new NeighbourhoodId(row.Id));
         neighbourhood.SetRowVersion(row.RowVersion);
         return neighbourhood;
@@ -48,7 +48,11 @@ public sealed class NeighbourhoodMapping : ISqlEntityMapping<Neighbourhood>
             "SELECT xmin::text::bigint FROM Neighbourhoods WHERE Id = @Id",
             new { Id = id });
 
-    public object ToInsertParameters(Neighbourhood entity) => new { entity.Name, entity.CityId };
+    public object ToInsertParameters(Neighbourhood entity) => new
+    {
+        entity.Name,
+        CityId = entity.CityId.Value,
+    };
 
     public object ToUpdateParameters(Neighbourhood entity) => new
     {

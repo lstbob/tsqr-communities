@@ -22,7 +22,7 @@ public sealed class MappingHydrationTests
         Assert.NotNull(country);
         Assert.Equal(7, country.Id.Value);
         Assert.Equal("Portugal", country.Name);
-        Assert.Equal("PT", country.Code);
+        Assert.Equal("PT", country.Code.Value);
         Assert.Equal(99, country.RowVersion);
     }
 
@@ -48,7 +48,7 @@ public sealed class MappingHydrationTests
 
         Assert.NotNull(community);
         Assert.Equal(11, community.Id.Value);
-        Assert.Equal(23, community.NeighbourhoodId);
+        Assert.Equal(23, community.NeighbourhoodId.Value);
         Assert.Equal("Persisted Name", community.Name);
         Assert.Equal("persisted-slug", community.Slug);
         Assert.Equal(CommunityStatus.Suspended, community.Status);
