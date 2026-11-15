@@ -1,4 +1,5 @@
 using TSQR.Communities.Domain.Aggregates.CommunityAggregate;
+using TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate;
 
 namespace TSQR.Communities.Tests;
 
@@ -10,7 +11,7 @@ public class CommunityTests
         var before = DateTime.UtcNow;
 
         var community = new Community(
-            neighbourhoodId: 7,
+            neighbourhoodId: new NeighbourhoodId(7),
             name: "Foo Bar",
             description: "A community",
             contactEmail: "hello@example.com",
@@ -18,7 +19,7 @@ public class CommunityTests
 
         var after = DateTime.UtcNow;
 
-        Assert.Equal(7, community.NeighbourhoodId);
+        Assert.Equal(7, community.NeighbourhoodId.Value);
         Assert.Equal("Foo Bar", community.Name);
         Assert.Equal("foo-bar", community.Slug);
         Assert.Equal("A community", community.Description);
@@ -27,6 +28,13 @@ public class CommunityTests
         Assert.Equal(CommunityStatus.PendingConfirmation, community.Status);
         Assert.InRange(community.CreatedAt, before, after);
         Assert.Equal(DateTimeKind.Utc, community.CreatedAt.Kind);
+    }
+
+    [Fact]
+    public void Constructor_RejectsDefaultNeighbourhoodId()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new Community(new NeighbourhoodId(0), "Name", "Description", null, null));
     }
 
     [Fact]
@@ -45,7 +53,7 @@ public class CommunityTests
     }
 
     [Fact]
-    public void UpdateDetails_RegeneratesSlugAndPreservesLifecycleState()
+    public void UpdateDetails_PreservesSlugAndLifecycleState()
     {
         var community = NewCommunity();
         var createdAt = community.CreatedAt;
@@ -54,15 +62,15 @@ public class CommunityTests
         community.UpdateDetails("New Name", "Updated description", null, "456");
 
         Assert.Equal("New Name", community.Name);
-        Assert.Equal("new-name", community.Slug);
+        Assert.Equal("old-name", community.Slug);
         Assert.Equal("Updated description", community.Description);
         Assert.Null(community.ContactEmail);
         Assert.Equal("456", community.ContactPhone);
         Assert.Equal(CommunityStatus.Archived, community.Status);
         Assert.Equal(createdAt, community.CreatedAt);
-        Assert.Equal(7, community.NeighbourhoodId);
+        Assert.Equal(7, community.NeighbourhoodId.Value);
     }
 
     private static Community NewCommunity() =>
-        new(7, "Old Name", "Description", "old@example.com", "123");
+        new(new NeighbourhoodId(7), "Old Name", "Description", "old@example.com", "123");
 }

@@ -5,7 +5,7 @@ namespace TSQR.Communities.Application.Queries;
 // re-created on every submission.
 public interface IGeographyQueries
 {
-    Task<int?> FindCountryIdByNameAsync(string name, CancellationToken ct = default);
-    Task<int?> FindCityIdByNameAsync(int countryId, string name, CancellationToken ct = default);
-    Task<int?> FindNeighbourhoodIdByNameAsync(int cityId, string name, CancellationToken ct = default);
+    Task<CountryId?> FindCountryIdByNameAsync(string name, CancellationToken ct = default);
+    Task<CityId?> FindCityIdByNameAsync(CountryId countryId, string name, CancellationToken ct = default);
+    Task<NeighbourhoodId?> FindNeighbourhoodIdByNameAsync(CityId cityId, string name, CancellationToken ct = default);
 }

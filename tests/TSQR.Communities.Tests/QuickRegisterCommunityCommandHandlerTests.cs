@@ -49,9 +49,9 @@ public class QuickRegisterCommunityCommandHandlerTests
         var communities = new FakeRepository<Community, CommunityId>(uow);
         var geography = new FakeGeographyQueries
         {
-            CountryId = 10,
-            CityId = 20,
-            NeighbourhoodId = 30,
+            CountryId = new CountryId(10),
+            CityId = new CityId(20),
+            NeighbourhoodId = new NeighbourhoodId(30),
         };
         var handler = new QuickRegisterCommunityCommandHandler(
             countries, cities, neighbourhoods, communities, geography);
@@ -62,7 +62,7 @@ public class QuickRegisterCommunityCommandHandlerTests
 
         Assert.True(result.IsSuccess);
         var community = Assert.Single(communities.Items);
-        Assert.Equal(30, community.NeighbourhoodId);
+        Assert.Equal(30, community.NeighbourhoodId.Value);
         Assert.Equal("Foo Bar", community.Name);
         Assert.Equal("foo-bar", community.Slug);
         Assert.Equal(CommunityStatus.PendingConfirmation, community.Status);
@@ -92,7 +92,8 @@ public class QuickRegisterCommunityCommandHandlerTests
                 "Portugal", "Lisbon", "Alfama", "Foo Bar", "A community", null, null));
 
         Assert.True(result.IsSuccess);
-        Assert.Single(countries.Items);
+        var country = Assert.Single(countries.Items);
+        Assert.Equal("PO", country.Code.Value);
         Assert.Single(cities.Items);
         Assert.Single(neighbourhoods.Items);
         Assert.Single(communities.Items);
@@ -101,8 +102,11 @@ public class QuickRegisterCommunityCommandHandlerTests
 
     private sealed class FakeRepository<TAggregateRoot, TId>(FakeUnitOfWork uow)
         : IRepository<TAggregateRoot, TId>
-        where TAggregateRoot : class, IAggregateRoot
+        where TAggregateRoot : Entity<TId>, IAggregateRoot
+        where TId : ValueObject
     {
+        private int _nextId = 1;
+
         public List<TAggregateRoot> Items { get; } = [];
 
         public IUnitOfWork UnitOfWork { get; } = uow;
@@ -114,6 +118,12 @@ public class QuickRegisterCommunityCommandHandlerTests
         public Task AddAsync(
             TAggregateRoot entity, CancellationToken cancellationToken = default)
         {
+            if (entity.IsTransient())
+            {
+                var id = (TId)Activator.CreateInstance(typeof(TId), _nextId++)!;
+                entity.SetAssignedId(id);
+            }
+
             Items.Add(entity);
             return Task.CompletedTask;
         }
@@ -136,29 +146,29 @@ public class QuickRegisterCommunityCommandHandlerTests
 
     private sealed class FakeGeographyQueries : IGeographyQueries
     {
-        public int? CountryId { get; init; }
-        public int? CityId { get; init; }
-        public int? NeighbourhoodId { get; init; }
+        public CountryId? CountryId { get; init; }
+        public CityId? CityId { get; init; }
+        public NeighbourhoodId? NeighbourhoodId { get; init; }
         public int CountryCalls { get; private set; }
         public int CityCalls { get; private set; }
         public int NeighbourhoodCalls { get; private set; }
 
-        public Task<int?> FindCountryIdByNameAsync(
+        public Task<CountryId?> FindCountryIdByNameAsync(
             string name, CancellationToken cancellationToken = default)
         {
             CountryCalls++;
             return Task.FromResult(CountryId);
         }
 
-        public Task<int?> FindCityIdByNameAsync(
-            int countryId, string name, CancellationToken cancellationToken = default)
+        public Task<CityId?> FindCityIdByNameAsync(
+            CountryId countryId, string name, CancellationToken cancellationToken = default)
         {
             CityCalls++;
             return Task.FromResult(CityId);
         }
 
-        public Task<int?> FindNeighbourhoodIdByNameAsync(
-            int cityId, string name, CancellationToken cancellationToken = default)
+        public Task<NeighbourhoodId?> FindNeighbourhoodIdByNameAsync(
+            CityId cityId, string name, CancellationToken cancellationToken = default)
         {
             NeighbourhoodCalls++;
             return Task.FromResult(NeighbourhoodId);

@@ -7,7 +7,17 @@ public sealed class CreateCommunityCommandHandler(IRepository<Community, Communi
 {
     public async Task<Result<CommunityId>> ExecuteAsync(CreateCommunityCommand command, CancellationToken ct = default)
     {
-        var community = new Community(command.NeighbourhoodId, command.Name, command.Description, command.ContactEmail, command.ContactPhone);
+        if (command.NeighbourhoodId <= 0)
+            return Result<CommunityId>.Failure(
+                new ValidationError(nameof(command.NeighbourhoodId), "A valid neighbourhood id is required."));
+
+        var community = new Community(
+            new NeighbourhoodId(command.NeighbourhoodId),
+            command.Name,
+            command.Description,
+            command.ContactEmail,
+            command.ContactPhone);
+
         community.Confirm();
         await repository.AddAsync(community, ct);
         await repository.UnitOfWork.SaveChangesAsync(ct);

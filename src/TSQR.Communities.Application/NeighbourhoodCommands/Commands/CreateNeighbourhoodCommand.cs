@@ -7,7 +7,11 @@ public sealed class CreateNeighbourhoodCommandHandler(IRepository<Neighbourhood,
 {
     public async Task<Result<NeighbourhoodId>> ExecuteAsync(CreateNeighbourhoodCommand command, CancellationToken ct = default)
     {
-        var neighbourhood = new Neighbourhood(command.Name, command.CityId);
+        if (command.CityId <= 0)
+            return Result<NeighbourhoodId>.Failure(
+                new ValidationError(nameof(command.CityId), "A valid city id is required."));
+
+        var neighbourhood = new Neighbourhood(command.Name, new CityId(command.CityId));
         await repository.AddAsync(neighbourhood, ct);
         await repository.UnitOfWork.SaveChangesAsync(ct);
         return neighbourhood.Id;
