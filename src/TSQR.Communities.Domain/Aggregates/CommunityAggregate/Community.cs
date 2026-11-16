@@ -1,3 +1,5 @@
+using TSQR.Communities.Domain.ValueObjects;
+
 namespace TSQR.Communities.Domain.Aggregates.CommunityAggregate;
 
 public sealed class Community : Entity<CommunityId>, IAggregateRoot
@@ -30,7 +32,7 @@ public sealed class Community : Entity<CommunityId>, IAggregateRoot
 
         NeighbourhoodId = neighbourhoodId;
         Name = name;
-        Slug = GenerateSlug(name);
+        Slug = SlugGenerator.Generate(name);
         Description = description;
         ContactEmail = contactEmail;
         ContactPhone = contactPhone;
@@ -60,7 +62,4 @@ public sealed class Community : Entity<CommunityId>, IAggregateRoot
         ContactEmail = contactEmail;
         ContactPhone = contactPhone;
     }
-
-    private static string GenerateSlug(string name) =>
-        name.ToLowerInvariant().Replace(' ', '-').Replace("--", "-");
 }
