@@ -6,6 +6,7 @@ global using TSQR.Communities.Domain.Aggregates.CountryAggregate;
 global using TSQR.Communities.Domain.Aggregates.CityAggregate;
 global using TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate;
 global using TSQR.Communities.Domain.Aggregates.CommunityAggregate;
+global using TSQR.Communities.Domain.Aggregates.LocationAggregate;
 global using CountryId = TSQR.Communities.Domain.Aggregates.CountryAggregate.CountryId;
 global using CityId = TSQR.Communities.Domain.Aggregates.CityAggregate.CityId;
 global using NeighbourhoodId = TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate.NeighbourhoodId;

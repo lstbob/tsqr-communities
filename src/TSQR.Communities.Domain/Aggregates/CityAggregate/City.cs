@@ -1,6 +1,6 @@
 namespace TSQR.Communities.Domain.Aggregates.CityAggregate;
 
-public sealed class City : Entity<CityId>, IAggregateRoot
+public sealed class City : Entity<CityId>
 {
     public string Name { get; private set; }
     public CountryId CountryId { get; private set; }

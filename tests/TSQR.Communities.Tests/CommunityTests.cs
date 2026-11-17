@@ -31,6 +31,15 @@ public class CommunityTests
     }
 
     [Fact]
+    public void Constructor_GeneratesNormalizedSlug()
+    {
+        var community = new Community(
+            new NeighbourhoodId(7), "  Café -- Communauté!! ", "Description", null, null);
+
+        Assert.Equal("cafe-communaute", community.Slug);
+    }
+
+    [Fact]
     public void Constructor_RejectsDefaultNeighbourhoodId()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>

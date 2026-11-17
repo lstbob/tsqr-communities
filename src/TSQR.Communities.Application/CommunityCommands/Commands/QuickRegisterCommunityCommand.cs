@@ -5,11 +5,9 @@ public record QuickRegisterCommunityCommand(
     string Name, string Description, string? ContactEmail, string? ContactPhone);
 
 public sealed class QuickRegisterCommunityCommandHandler(
-    IRepository<Country, CountryId> countryRepo,
-    IRepository<City, CityId> cityRepo,
-    IRepository<Neighbourhood, NeighbourhoodId> neighbourhoodRepo,
+    ILocationRepository locationRepository,
     IRepository<Community, CommunityId> communityRepo,
-    IGeographyQueries geography)
+    ICommunitySlugQueries slugQueries)
     : IInteractor<QuickRegisterCommunityCommand, Result<CommunityId>>
 {
     public async Task<Result<CommunityId>> ExecuteAsync(QuickRegisterCommunityCommand command, CancellationToken ct = default)
@@ -21,41 +19,27 @@ public sealed class QuickRegisterCommunityCommandHandler(
         if (countryName.Length == 0 || cityName.Length == 0 || neighbourhoodName.Length == 0)
             return Result<CommunityId>.Failure(new ValidationError("InvalidLocation", "Country, city and neighbourhood are required."));
 
-        // All repositories and GeographyQueries share the scoped ISqlUnitOfWork.
-        // Keep the hierarchy and community inserts in one transaction and commit
-        // once at the end, so a failure rolls the whole registration back.
-        //
-        // Find-or-create each level of the hierarchy so registrations for the same
-        // place reuse the existing Country/City/Neighbourhood rather than duplicating them.
-        var countryId = await geography.FindCountryIdByNameAsync(countryName, ct);
-        if (countryId is null)
-        {
-            var codeResult = CountryCode.FromName(countryName);
-            if (codeResult.IsFailure)
-                return Result<CommunityId>.Failure(codeResult.Error);
+        var slug = SlugGenerator.Generate(command.Name);
+        if (await slugQueries.SlugExistsAsync(slug, ct))
+            return Result<CommunityId>.Failure(new ValidationError(
+                "SlugAlreadyExists",
+                $"A community with the slug '{slug}' already exists."));
 
-            var country = new Country(countryName, codeResult.Value);
-            await countryRepo.AddAsync(country, ct);
-            countryId = country.Id;
-        }
+        // The location repository finds or creates the hierarchy and returns
+        // one aggregate. The community insert shares the same scoped unit of
+        // work, so the whole registration commits once at the end.
+        var locationResult = await locationRepository.EnsureAsync(
+            countryName, cityName, neighbourhoodName, ct);
+        if (locationResult.IsFailure)
+            return Result<CommunityId>.Failure(locationResult.Error);
 
-        var cityId = await geography.FindCityIdByNameAsync(countryId, cityName, ct);
-        if (cityId is null)
-        {
-            var city = new City(cityName, countryId);
-            await cityRepo.AddAsync(city, ct);
-            cityId = city.Id;
-        }
+        var community = new Community(
+            locationResult.Value.Neighbourhood.Id,
+            command.Name,
+            command.Description,
+            command.ContactEmail,
+            command.ContactPhone);
 
-        var neighbourhoodId = await geography.FindNeighbourhoodIdByNameAsync(cityId, neighbourhoodName, ct);
-        if (neighbourhoodId is null)
-        {
-            var neighbourhood = new Neighbourhood(neighbourhoodName, cityId);
-            await neighbourhoodRepo.AddAsync(neighbourhood, ct);
-            neighbourhoodId = neighbourhood.Id;
-        }
-
-        var community = new Community(neighbourhoodId, command.Name, command.Description, command.ContactEmail, command.ContactPhone);
         await communityRepo.AddAsync(community, ct);
         await communityRepo.UnitOfWork.SaveChangesAsync(ct);
         return community.Id;

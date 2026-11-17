@@ -2,7 +2,7 @@ using TSQR.Communities.Domain.ValueObjects;
 
 namespace TSQR.Communities.Domain.Aggregates.CountryAggregate;
 
-public sealed class Country : Entity<CountryId>, IAggregateRoot
+public sealed class Country : Entity<CountryId>
 {
     public string Name { get; private set; }
     public CountryCode Code { get; private set; }

@@ -2,7 +2,7 @@ namespace TSQR.Communities.Application.CountryCommands;
 
 public record CreateCountryCommand(string Name, string Code);
 
-public sealed class CreateCountryCommandHandler(IRepository<Country, CountryId> repository)
+public sealed class CreateCountryCommandHandler(ILocationRepository repository)
     : IInteractor<CreateCountryCommand, Result<CountryId>>
 {
     public async Task<Result<CountryId>> ExecuteAsync(CreateCountryCommand command, CancellationToken ct = default)
@@ -11,8 +11,7 @@ public sealed class CreateCountryCommandHandler(IRepository<Country, CountryId> 
         if (codeResult.IsFailure)
             return Result<CountryId>.Failure(codeResult.Error);
 
-        var country = new Country(command.Name, codeResult.Value);
-        await repository.AddAsync(country, ct);
+        var country = await repository.AddCountryAsync(command.Name, codeResult.Value, ct);
         await repository.UnitOfWork.SaveChangesAsync(ct);
         return country.Id;
     }
