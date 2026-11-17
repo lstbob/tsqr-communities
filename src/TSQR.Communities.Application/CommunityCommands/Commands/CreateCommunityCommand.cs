@@ -2,7 +2,9 @@ namespace TSQR.Communities.Application.CommunityCommands;
 
 public record CreateCommunityCommand(int NeighbourhoodId, string Name, string Description, string? ContactEmail, string? ContactPhone);
 
-public sealed class CreateCommunityCommandHandler(IRepository<Community, CommunityId> repository)
+public sealed class CreateCommunityCommandHandler(
+    IRepository<Community, CommunityId> repository,
+    ICommunitySlugQueries slugQueries)
     : IInteractor<CreateCommunityCommand, Result<CommunityId>>
 {
     public async Task<Result<CommunityId>> ExecuteAsync(CreateCommunityCommand command, CancellationToken ct = default)
@@ -19,6 +21,12 @@ public sealed class CreateCommunityCommandHandler(IRepository<Community, Communi
             command.ContactPhone);
 
         community.Confirm();
+
+        if (await slugQueries.SlugExistsAsync(community.Slug, ct))
+            return Result<CommunityId>.Failure(new ValidationError(
+                "SlugAlreadyExists",
+                $"A community with the slug '{community.Slug}' already exists."));
+
         await repository.AddAsync(community, ct);
         await repository.UnitOfWork.SaveChangesAsync(ct);
         return community.Id;

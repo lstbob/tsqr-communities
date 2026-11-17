@@ -3,6 +3,7 @@ using TSQR.Communities.Application;
 using TSQR.Communities.Infrastructure.Dapper;
 using TSQR.Communities.Infrastructure.Dapper.Mappings;
 using TSQR.Communities.Infrastructure.Dapper.Queries;
+using TSQR.Communities.Infrastructure.Dapper.Repositories;
 using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 using TSQR.Communities.WebApi.Queries;
@@ -36,12 +37,11 @@ builder.Services.AddSingleton<ISqlEntityMapping<City>, CityMapping>();
 builder.Services.AddSingleton<ISqlEntityMapping<Neighbourhood>, NeighbourhoodMapping>();
 builder.Services.AddSingleton<ISqlEntityMapping<Community>, CommunityMapping>();
 
-builder.Services.AddScoped<IRepository<Country, CountryId>, SqlRepository<Country, CountryId>>();
-builder.Services.AddScoped<IRepository<City, CityId>, SqlRepository<City, CityId>>();
-builder.Services.AddScoped<IRepository<Neighbourhood, NeighbourhoodId>, SqlRepository<Neighbourhood, NeighbourhoodId>>();
+builder.Services.AddScoped<ILocationRepository, LocationRepository>();
 builder.Services.AddScoped<IRepository<Community, CommunityId>, SqlRepository<Community, CommunityId>>();
 
 builder.Services.AddScoped<ICommunityQueries, CommunityQueries>();
+builder.Services.AddScoped<ICommunitySlugQueries, CommunitySlugQueries>();
 builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
 builder.Services.AddScoped<IGeographyQueries, GeographyQueries>();
 
