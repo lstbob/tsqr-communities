@@ -4,7 +4,6 @@ using TSQR.Communities.Infrastructure.Dapper;
 using TSQR.Communities.Infrastructure.Dapper.Mappings;
 using TSQR.Communities.Infrastructure.Dapper.Queries;
 using TSQR.Communities.Infrastructure.Dapper.Repositories;
-using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 using TSQR.Communities.WebApi.Queries;
 
@@ -15,14 +14,6 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddTsqrApiDefaults(options =>
 {
     options.ServiceName = "tsqr-communities";
-    options.ConfigureAuthorization = authorization =>
-    {
-        authorization.AddPolicy(AuthorizationPolicies.PlatformAdmin, policy =>
-            policy.RequireRole(AuthorizationRoles.Admin));
-
-        authorization.AddPolicy(AuthorizationPolicies.CommunityModerator, policy =>
-            policy.RequireRole(AuthorizationRoles.Admin, AuthorizationRoles.LocationCoordinator));
-    };
 });
 
 var connectionString =
