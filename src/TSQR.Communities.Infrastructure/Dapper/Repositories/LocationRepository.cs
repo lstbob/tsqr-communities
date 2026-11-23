@@ -79,40 +79,129 @@ public sealed class LocationRepository(
             return Result<Location>.Failure(
                 new ValidationError("InvalidLocation", "Country, city and neighbourhood are required."));
 
-        var countryId = await geography.FindCountryIdByNameAsync(countryName, cancellationToken);
-        if (countryId is null)
-        {
-            var codeResult = CountryCode.FromName(countryName);
-            if (codeResult.IsFailure)
-                return Result<Location>.Failure(codeResult.Error);
+        var countryResult = await EnsureCountryAsync(countryName, cancellationToken);
+        if (countryResult.IsFailure)
+            return Result<Location>.Failure(countryResult.Error);
 
-            var country = await AddCountryAsync(
-                countryName, codeResult.Value, cancellationToken);
-            countryId = country.Id;
-        }
+        var cityResult = await EnsureCityAsync(
+            countryResult.Value, cityName, cancellationToken);
+        if (cityResult.IsFailure)
+            return Result<Location>.Failure(cityResult.Error);
 
-        var cityId = await geography.FindCityIdByNameAsync(
-            countryId, cityName, cancellationToken);
-        if (cityId is null)
-        {
-            var city = await AddCityAsync(cityName, countryId, cancellationToken);
-            cityId = city.Id;
-        }
+        var neighbourhoodResult = await EnsureNeighbourhoodAsync(
+            cityResult.Value, neighbourhoodName, cancellationToken);
+        if (neighbourhoodResult.IsFailure)
+            return Result<Location>.Failure(neighbourhoodResult.Error);
 
-        var neighbourhoodId = await geography.FindNeighbourhoodIdByNameAsync(
-            cityId, neighbourhoodName, cancellationToken);
-        if (neighbourhoodId is null)
-        {
-            var neighbourhood = await AddNeighbourhoodAsync(
-                neighbourhoodName, cityId, cancellationToken);
-            neighbourhoodId = neighbourhood.Id;
-        }
-
-        var location = await GetByNeighbourhoodIdAsync(neighbourhoodId, cancellationToken);
+        var location = await GetByNeighbourhoodIdAsync(
+            neighbourhoodResult.Value, cancellationToken);
         return location is null
             ? Result<Location>.Failure(
                 new DomainError("LocationNotFound", "The location hierarchy could not be loaded."))
             : Result<Location>.Success(location);
+    }
+
+    private async Task<Result<CountryId>> EnsureCountryAsync(
+        string name,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var existing = await geography.FindCountryIdByNameAsync(name, cancellationToken);
+        if (existing is not null)
+            return Result<CountryId>.Success(existing);
+
+        var codeResult = CountryCode.FromName(name);
+        if (codeResult.IsFailure)
+            return Result<CountryId>.Failure(codeResult.Error);
+
+        var code = codeResult.Value;
+        var id = await uow.Connection.ExecuteScalarAsync<int?>(
+            """
+            INSERT INTO Countries (Name, Code)
+            VALUES (@Name, @Code)
+            ON CONFLICT DO NOTHING
+            RETURNING Id
+            """,
+            new { Name = name, Code = code.Value });
+
+        if (id is not null)
+            return Result<CountryId>.Success(new CountryId(id.Value));
+
+        // A concurrent registration inserted the country first. Re-read it
+        // rather than aborting the transaction on a unique violation.
+        var raced = await geography.FindCountryIdByNameAsync(name, cancellationToken);
+        return raced is not null
+            ? Result<CountryId>.Success(raced)
+            : Result<CountryId>.Failure(new ValidationError(
+                "CountryCodeConflict",
+                $"A country with the generated code '{code.Value}' already exists."));
+    }
+
+    private async Task<Result<CityId>> EnsureCityAsync(
+        CountryId countryId,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var existing = await geography.FindCityIdByNameAsync(
+            countryId, name, cancellationToken);
+        if (existing is not null)
+            return Result<CityId>.Success(existing);
+
+        var id = await uow.Connection.ExecuteScalarAsync<int?>(
+            """
+            INSERT INTO Cities (Name, CountryId)
+            VALUES (@Name, @CountryId)
+            ON CONFLICT DO NOTHING
+            RETURNING Id
+            """,
+            new { Name = name, CountryId = countryId.Value });
+
+        if (id is not null)
+            return Result<CityId>.Success(new CityId(id.Value));
+
+        var raced = await geography.FindCityIdByNameAsync(
+            countryId, name, cancellationToken);
+        return raced is not null
+            ? Result<CityId>.Success(raced)
+            : Result<CityId>.Failure(new DomainError(
+                "CityConflict",
+                "The city could not be resolved after a concurrent insert."));
+    }
+
+    private async Task<Result<NeighbourhoodId>> EnsureNeighbourhoodAsync(
+        CityId cityId,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var existing = await geography.FindNeighbourhoodIdByNameAsync(
+            cityId, name, cancellationToken);
+        if (existing is not null)
+            return Result<NeighbourhoodId>.Success(existing);
+
+        var id = await uow.Connection.ExecuteScalarAsync<int?>(
+            """
+            INSERT INTO Neighbourhoods (Name, CityId)
+            VALUES (@Name, @CityId)
+            ON CONFLICT DO NOTHING
+            RETURNING Id
+            """,
+            new { Name = name, CityId = cityId.Value });
+
+        if (id is not null)
+            return Result<NeighbourhoodId>.Success(new NeighbourhoodId(id.Value));
+
+        var raced = await geography.FindNeighbourhoodIdByNameAsync(
+            cityId, name, cancellationToken);
+        return raced is not null
+            ? Result<NeighbourhoodId>.Success(raced)
+            : Result<NeighbourhoodId>.Failure(new DomainError(
+                "NeighbourhoodConflict",
+                "The neighbourhood could not be resolved after a concurrent insert."));
     }
 
     private async Task AddEntityAsync<TEntity, TId>(
