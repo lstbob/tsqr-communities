@@ -28,7 +28,7 @@ internal sealed class FakeRepository<TAggregateRoot, TId>(FakeUnitOfWork uow)
 
     public Task<TAggregateRoot?> GetByIdAsync(
         TId id, CancellationToken cancellationToken = default) =>
-        Task.FromResult<TAggregateRoot?>(null);
+        Task.FromResult(Items.FirstOrDefault(entity => entity.Id.Equals(id)));
 
     public Task AddAsync(
         TAggregateRoot entity, CancellationToken cancellationToken = default)

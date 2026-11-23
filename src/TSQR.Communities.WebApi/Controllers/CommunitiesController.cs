@@ -40,6 +40,8 @@ public sealed class CommunitiesCommandController(
     IInteractor<CreateCommunityCommand, Result<CommunityId>> createCommunity,
     IInteractor<UpdateCommunityCommand, Result> updateCommunity,
     IInteractor<ConfirmCommunityCommand, Result> confirmCommunity,
+    IInteractor<SuspendCommunityCommand, Result> suspendCommunity,
+    IInteractor<ArchiveCommunityCommand, Result> archiveCommunity,
     IInteractor<QuickRegisterCommunityCommand, Result<CommunityId>> quickRegister
 ) : ControllerBase
 {
@@ -70,6 +72,26 @@ public sealed class CommunitiesCommandController(
         var result = await confirmCommunity.ExecuteAsync(new ConfirmCommunityCommand(id));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("ConfirmFailed", result.Error?.Message ?? "Failed to confirm community"));
+        return Ok();
+    }
+
+    [HttpPatch("{id}/suspend")]
+    [Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]
+    public async Task<IActionResult> Suspend(int id)
+    {
+        var result = await suspendCommunity.ExecuteAsync(new SuspendCommunityCommand(id));
+        if (!result.IsSuccess)
+            return BadRequest(new ErrorResponse("SuspendFailed", result.Error?.Message ?? "Failed to suspend community"));
+        return Ok();
+    }
+
+    [HttpPatch("{id}/archive")]
+    [Authorize(Policy = AuthorizationPolicies.PlatformAdmin)]
+    public async Task<IActionResult> Archive(int id)
+    {
+        var result = await archiveCommunity.ExecuteAsync(new ArchiveCommunityCommand(id));
+        if (!result.IsSuccess)
+            return BadRequest(new ErrorResponse("ArchiveFailed", result.Error?.Message ?? "Failed to archive community"));
         return Ok();
     }
 

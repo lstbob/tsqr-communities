@@ -31,6 +31,8 @@ public static class DependencyInjection
         services.AddScoped<IInteractor<CreateCommunityCommand, Result<CommunityId>>, CreateCommunityCommandHandler>();
         services.AddScoped<IInteractor<UpdateCommunityCommand, Result>, UpdateCommunityCommandHandler>();
         services.AddScoped<IInteractor<ConfirmCommunityCommand, Result>, ConfirmCommunityCommandHandler>();
+        services.AddScoped<IInteractor<SuspendCommunityCommand, Result>, SuspendCommunityCommandHandler>();
+        services.AddScoped<IInteractor<ArchiveCommunityCommand, Result>, ArchiveCommunityCommandHandler>();
         services.AddScoped<IInteractor<QuickRegisterCommunityCommand, Result<CommunityId>>, QuickRegisterCommunityCommandHandler>();
         return services;
     }
