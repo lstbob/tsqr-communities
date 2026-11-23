@@ -20,7 +20,9 @@ public sealed class CreateCommunityCommandHandler(
             command.ContactEmail,
             command.ContactPhone);
 
-        community.Confirm();
+        var confirmResult = community.Confirm();
+        if (confirmResult.IsFailure)
+            return Result<CommunityId>.Failure(confirmResult.Error);
 
         if (await slugQueries.SlugExistsAsync(community.Slug, ct))
             return Result<CommunityId>.Failure(new ValidationError(

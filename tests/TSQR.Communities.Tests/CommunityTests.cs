@@ -1,3 +1,4 @@
+using TSQR.Common.Errors;
 using TSQR.Communities.Domain.Aggregates.CommunityAggregate;
 using TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate;
 
@@ -51,14 +52,74 @@ public class CommunityTests
     {
         var community = NewCommunity();
 
-        community.Confirm();
+        Assert.True(community.Confirm().IsSuccess);
         Assert.Equal(CommunityStatus.Active, community.Status);
 
-        community.Suspend();
+        Assert.True(community.Suspend().IsSuccess);
         Assert.Equal(CommunityStatus.Suspended, community.Status);
 
-        community.Archive();
+        Assert.True(community.Archive().IsSuccess);
         Assert.Equal(CommunityStatus.Archived, community.Status);
+    }
+
+    [Theory]
+    [InlineData(CommunityStatus.PendingConfirmation, true)]
+    [InlineData(CommunityStatus.Suspended, true)]
+    [InlineData(CommunityStatus.Active, false)]
+    [InlineData(CommunityStatus.Archived, false)]
+    public void Confirm_IsGuardedBySourceState(CommunityStatus source, bool expectedSuccess)
+    {
+        var community = CommunityIn(source);
+
+        var result = community.Confirm();
+
+        Assert.Equal(expectedSuccess, result.IsSuccess);
+        Assert.Equal(
+            expectedSuccess ? CommunityStatus.Active : source,
+            community.Status);
+
+        if (!expectedSuccess)
+            Assert.IsType<ValidationError>(result.Error);
+    }
+
+    [Theory]
+    [InlineData(CommunityStatus.Active, true)]
+    [InlineData(CommunityStatus.PendingConfirmation, false)]
+    [InlineData(CommunityStatus.Suspended, false)]
+    [InlineData(CommunityStatus.Archived, false)]
+    public void Suspend_IsGuardedBySourceState(CommunityStatus source, bool expectedSuccess)
+    {
+        var community = CommunityIn(source);
+
+        var result = community.Suspend();
+
+        Assert.Equal(expectedSuccess, result.IsSuccess);
+        Assert.Equal(
+            expectedSuccess ? CommunityStatus.Suspended : source,
+            community.Status);
+
+        if (!expectedSuccess)
+            Assert.IsType<ValidationError>(result.Error);
+    }
+
+    [Theory]
+    [InlineData(CommunityStatus.Active, true)]
+    [InlineData(CommunityStatus.Suspended, true)]
+    [InlineData(CommunityStatus.PendingConfirmation, false)]
+    [InlineData(CommunityStatus.Archived, false)]
+    public void Archive_IsGuardedBySourceState(CommunityStatus source, bool expectedSuccess)
+    {
+        var community = CommunityIn(source);
+
+        var result = community.Archive();
+
+        Assert.Equal(expectedSuccess, result.IsSuccess);
+        Assert.Equal(
+            expectedSuccess ? CommunityStatus.Archived : source,
+            community.Status);
+
+        if (!expectedSuccess)
+            Assert.IsType<ValidationError>(result.Error);
     }
 
     [Fact]
@@ -66,7 +127,8 @@ public class CommunityTests
     {
         var community = NewCommunity();
         var createdAt = community.CreatedAt;
-        community.Archive();
+        Assert.True(community.Confirm().IsSuccess);
+        Assert.True(community.Archive().IsSuccess);
 
         community.UpdateDetails("New Name", "Updated description", null, "456");
 
@@ -78,6 +140,27 @@ public class CommunityTests
         Assert.Equal(CommunityStatus.Archived, community.Status);
         Assert.Equal(createdAt, community.CreatedAt);
         Assert.Equal(7, community.NeighbourhoodId.Value);
+    }
+
+    private static Community CommunityIn(CommunityStatus status)
+    {
+        var community = NewCommunity();
+
+        if (status == CommunityStatus.PendingConfirmation)
+            return community;
+
+        Assert.True(community.Confirm().IsSuccess);
+
+        if (status == CommunityStatus.Active)
+            return community;
+
+        Assert.True(community.Suspend().IsSuccess);
+
+        if (status == CommunityStatus.Suspended)
+            return community;
+
+        Assert.True(community.Archive().IsSuccess);
+        return community;
     }
 
     private static Community NewCommunity() =>

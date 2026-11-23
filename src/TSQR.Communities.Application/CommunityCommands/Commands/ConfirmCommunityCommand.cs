@@ -10,7 +10,10 @@ public sealed class ConfirmCommunityCommandHandler(IRepository<Community, Commun
         var community = await repository.GetByIdAsync(new CommunityId(command.Id), ct);
         if (community is null)
             return Result.Failure(new NotFoundError("NotFound", "Community not found."));
-        community.Confirm();
+        var transition = community.Confirm();
+        if (transition.IsFailure)
+            return transition;
+
         repository.Update(community);
         await repository.UnitOfWork.SaveChangesAsync(ct);
         return Result.Success();

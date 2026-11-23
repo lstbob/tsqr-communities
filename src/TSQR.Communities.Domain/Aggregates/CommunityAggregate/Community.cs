@@ -52,9 +52,33 @@ public sealed class Community : Entity<CommunityId>, IAggregateRoot
         CreatedAt = createdAt;
     }
 
-    public void Confirm() { Status = CommunityStatus.Active; }
-    public void Suspend() { Status = CommunityStatus.Suspended; }
-    public void Archive() { Status = CommunityStatus.Archived; }
+    public Result Confirm()
+    {
+        if (Status is CommunityStatus.Active or CommunityStatus.Archived)
+            return new ValidationError(nameof(Status), "Community cannot be confirmed from its current status.");
+
+        Status = CommunityStatus.Active;
+        return Result.Success();
+    }
+
+    public Result Suspend()
+    {
+        if (Status != CommunityStatus.Active)
+            return new ValidationError(nameof(Status), "Only an active community can be suspended.");
+
+        Status = CommunityStatus.Suspended;
+        return Result.Success();
+    }
+
+    public Result Archive()
+    {
+        if (Status is CommunityStatus.PendingConfirmation or CommunityStatus.Archived)
+            return new ValidationError(nameof(Status), "Only active or suspended communities can be archived.");
+
+        Status = CommunityStatus.Archived;
+        return Result.Success();
+    }
+
     public void UpdateDetails(string name, string description, string? contactEmail, string? contactPhone)
     {
         Name = name;
