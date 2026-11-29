@@ -1,6 +1,6 @@
 namespace TSQR.Communities.Infrastructure.Dapper;
 
-internal sealed class DapperConnection(NpgsqlConnection connection, IDbTransaction? transaction)
+internal sealed class DapperConnection(IDbConnection connection, IDbTransaction? transaction)
     : ISqlConnection
 {
     public Task<IEnumerable<T>> QueryAsync<T>(string sql, object? parameters = null) =>

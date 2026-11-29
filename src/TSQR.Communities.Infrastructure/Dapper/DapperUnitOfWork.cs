@@ -1,13 +1,17 @@
-using System.Net.Sockets;
-
 namespace TSQR.Communities.Infrastructure.Dapper;
 
-public sealed class DapperUnitOfWork(string connectionString) : ISqlUnitOfWork, IDisposable
+public sealed class DapperUnitOfWork : ISqlUnitOfWork, IDisposable
 {
-    private readonly NpgsqlConnection _connection = new(connectionString);
+    private readonly IDbConnection _connection;
     private IDbTransaction? _transaction;
     private DapperConnection? _connectionAdapter;
     private bool _disposed;
+
+    public DapperUnitOfWork(string connectionString) : this(new NpgsqlConnection(connectionString))
+    {
+    }
+
+    internal DapperUnitOfWork(IDbConnection connection) => _connection = connection;
 
     public ISqlConnection Connection
     {
@@ -27,43 +31,18 @@ public sealed class DapperUnitOfWork(string connectionString) : ISqlUnitOfWork, 
         _connectionAdapter = new DapperConnection(_connection, _transaction);
     }
 
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        const int maxAttempts = 3;
-        const int delayMs = 100;
+        cancellationToken.ThrowIfCancellationRequested();
 
-        for (int attempt = 1; ; attempt++)
-        {
-            if (_transaction is null)
-                EnsureTransaction();
+        if (_transaction is null)
+            return Task.FromResult(0);
 
-            try
-            {
-                _transaction!.Commit();
-                _transaction.Dispose();
-                _transaction = null;
-                _connectionAdapter = new DapperConnection(_connection, null);
-                return 0;
-            }
-            catch (Exception ex) when (attempt < maxAttempts && IsTransient(ex))
-            {
-                try { _transaction?.Rollback(); } catch { }
-                _transaction?.Dispose();
-                _transaction = null;
-                _connectionAdapter = new DapperConnection(_connection, null);
-                await Task.Delay(delayMs * attempt, cancellationToken);
-                EnsureTransaction();
-            }
-        }
-    }
-
-    private static bool IsTransient(Exception ex)
-    {
-        if (ex is NpgsqlException npgsql)
-            return npgsql.IsTransient;
-        if (ex is IOException) return true;
-        if (ex is SocketException) return true;
-        return false;
+        _transaction.Commit();
+        _transaction.Dispose();
+        _transaction = null;
+        _connectionAdapter = new DapperConnection(_connection, null);
+        return Task.FromResult(0);
     }
 
     public void Dispose()
