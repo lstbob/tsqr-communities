@@ -418,3 +418,6 @@ FodyWeavers.xsd
 *.msp
 
 # NuGet configuration is tracked; credentials come from GITHUB_PACKAGES_TOKEN.
+
+# Reqnroll generated code-behind
+*.feature.cs
