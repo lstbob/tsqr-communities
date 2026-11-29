@@ -1,0 +1,50 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+
+namespace TSQR.Communities.E2E.Support;
+
+public static class ApiCalls
+{
+    public static async Task SendAsync(this ScenarioState state, HttpMethod method, string path, string? body, string? token)
+    {
+        using var request = new HttpRequestMessage(method, path.TrimStart('/'));
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        if (body is not null)
+        {
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        }
+
+        state.Response?.Dispose();
+        state.Response = await state.Api.SendAsync(request);
+        state.Body = await state.Response.Content.ReadAsStringAsync();
+        state.Json?.Dispose();
+        state.Json = null;
+    }
+
+    public static async Task<string> SignInAsAdminAsync(this ScenarioState state)
+    {
+        if (state.AdminToken is not null)
+        {
+            return state.AdminToken;
+        }
+
+        var body = JsonSerializer.Serialize(new { email = E2EConfig.AdminEmail, password = E2EConfig.AdminPassword });
+        await state.SendAsync(HttpMethod.Post, "/api/auth/login", body, token: null);
+        Assert.True(state.Response!.IsSuccessStatusCode, $"Admin sign-in failed with status {(int)state.Response.StatusCode}.");
+
+        using var json = JsonDocument.Parse(state.Body!);
+        state.AdminToken = json.RootElement.GetProperty("accessToken").GetString();
+        return state.AdminToken!;
+    }
+
+    public static async Task SendAsAdminAsync(this ScenarioState state, HttpMethod method, string path, string? body)
+    {
+        var token = await state.SignInAsAdminAsync();
+        await state.SendAsync(method, path, body, token);
+    }
+}
