@@ -26,6 +26,9 @@ public static class ApiCalls
         state.Json = null;
     }
 
+    private static readonly SemaphoreSlim AdminSignIn = new(1, 1);
+    private static string? adminToken;
+
     public static async Task<string> SignInAsAdminAsync(this ScenarioState state)
     {
         if (state.AdminToken is not null)
@@ -33,12 +36,25 @@ public static class ApiCalls
             return state.AdminToken;
         }
 
-        var body = JsonSerializer.Serialize(new { email = E2EConfig.AdminEmail, password = E2EConfig.AdminPassword });
-        await state.SendAsync(HttpMethod.Post, "/api/auth/login", body, token: null);
-        Assert.True(state.Response!.IsSuccessStatusCode, $"Admin sign-in failed with status {(int)state.Response.StatusCode}.");
+        await AdminSignIn.WaitAsync();
+        try
+        {
+            if (adminToken is null)
+            {
+                var body = JsonSerializer.Serialize(new { email = E2EConfig.AdminEmail, password = E2EConfig.AdminPassword });
+                await state.SendAsync(HttpMethod.Post, "/api/auth/login", body, token: null);
+                Assert.True(state.Response!.IsSuccessStatusCode, $"Admin sign-in failed with status {(int)state.Response.StatusCode}.");
 
-        using var json = JsonDocument.Parse(state.Body!);
-        state.AdminToken = json.RootElement.GetProperty("accessToken").GetString();
+                using var json = JsonDocument.Parse(state.Body!);
+                adminToken = json.RootElement.GetProperty("accessToken").GetString();
+            }
+        }
+        finally
+        {
+            AdminSignIn.Release();
+        }
+
+        state.AdminToken = adminToken;
         return state.AdminToken!;
     }
 
