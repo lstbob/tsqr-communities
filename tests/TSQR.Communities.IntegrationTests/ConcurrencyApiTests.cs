@@ -32,7 +32,7 @@ public sealed class ConcurrencyApiTests(PostgresFixture fixture)
                         fixture.ConnectionString));
             }));
         var client = PostgresFixture.ClientWith(
-            staleFactory, fixture.Tokens.Create("communities.manage"));
+            staleFactory, fixture.Tokens.Create("geography.manage", "communities.manage"));
 
         var response = await client.PutAsJsonAsync(
             "/api/communities",
