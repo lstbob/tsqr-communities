@@ -15,5 +15,10 @@ public sealed class Hooks(ScenarioState state)
         state.Json?.Dispose();
         state.Response?.Dispose();
         state.Api?.Dispose();
+
+        if (state.ContainerId is not null)
+        {
+            Docker.Run("rm", "-f", state.ContainerId);
+        }
     }
 }

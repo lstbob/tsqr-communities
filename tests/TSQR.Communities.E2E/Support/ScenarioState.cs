@@ -15,4 +15,6 @@ public sealed class ScenarioState
     public string? AccessToken { get; set; }
 
     public string? AdminToken { get; set; }
+
+    public string? ContainerId { get; set; }
 }
