@@ -6,7 +6,7 @@
     <RootNamespace>TSQR.Communities.WebApi</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TSQR.Common.WebApi" Version="1.4.1" />
+    <PackageReference Include="TSQR.Common.WebApi" Version="1.5.0" />
     <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
   </ItemGroup>
   <ItemGroup>
