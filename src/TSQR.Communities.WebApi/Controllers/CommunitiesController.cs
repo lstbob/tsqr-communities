@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TSQR.Communities.Application.CommunityCommands;
+using TSQR.Communities.Application.Security;
 using TSQR.Communities.WebApi.Authorization;
 using TSQR.Communities.WebApi.Controllers.Dtos;
 
@@ -42,7 +43,8 @@ public sealed class CommunitiesCommandController(
     IInteractor<ConfirmCommunityCommand, Result> confirmCommunity,
     IInteractor<SuspendCommunityCommand, Result> suspendCommunity,
     IInteractor<ArchiveCommunityCommand, Result> archiveCommunity,
-    IInteractor<QuickRegisterCommunityCommand, Result<CommunityId>> quickRegister
+    IInteractor<QuickRegisterCommunityCommand, Result<CommunityId>> quickRegister,
+    IAuthorizationService authorization
 ) : ControllerBase
 {
     [HttpPost]
@@ -58,8 +60,12 @@ public sealed class CommunitiesCommandController(
     [HttpPut]
     public async Task<IActionResult> Update([FromBody] UpdateCommunityRequest request)
     {
+        var isAdmin = (await authorization.AuthorizeAsync(User, AuthorizationPolicies.PlatformAdmin)).Succeeded;
+        var caller = new CommunityCaller(isAdmin, CallerClaims.CommunityId(User));
         var result = await updateCommunity.ExecuteAsync(
-            new UpdateCommunityCommand(request.Id, request.Name, request.Description, request.ContactEmail, request.ContactPhone));
+            new UpdateCommunityCommand(request.Id, request.Name, request.Description, request.ContactEmail, request.ContactPhone, caller));
+        if (!result.IsSuccess && result.Error?.Code == CommunityCaller.ForbiddenCode)
+            return StatusCode(StatusCodes.Status403Forbidden, new ErrorResponse("Forbidden", result.Error.Message));
         if (!result.IsSuccess)
             return BadRequest(new ErrorResponse("UpdateFailed", result.Error?.Message ?? "Failed to update community"));
         return Ok();
