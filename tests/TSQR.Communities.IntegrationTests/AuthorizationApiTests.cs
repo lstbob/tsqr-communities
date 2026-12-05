@@ -89,4 +89,74 @@ public sealed class AuthorizationApiTests(PostgresFixture fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Coordinator_of_community_A_cannot_update_community_B()
+    {
+        var admin = fixture.AdminClient();
+        var neighbourhoodId = await ApiData.CreateNeighbourhoodChainAsync(admin);
+        var a = await ApiData.CreateCommunityAsync(admin, neighbourhoodId);
+        var b = await ApiData.CreateCommunityAsync(admin, neighbourhoodId, description: "B original.");
+
+        var response = await UpdateAsync(fixture.CoordinatorClient(a), b, "Hijacked.");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var stored = await ApiData.GetAsync<CommunityDetailDto>(fixture.AnonymousClient(), $"/api/communities/{b}");
+        Assert.Equal("B original.", stored.Description);
+    }
+
+    [Fact]
+    public async Task Token_with_communities_manage_and_no_community_id_cannot_update()
+    {
+        var admin = fixture.AdminClient();
+        var id = await ApiData.CreateCommunityAsync(admin, await ApiData.CreateNeighbourhoodChainAsync(admin));
+
+        var response = await UpdateAsync(fixture.ModeratorClient(), id, "Changed.");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_with_a_non_numeric_community_id_cannot_update()
+    {
+        var admin = fixture.AdminClient();
+        var id = await ApiData.CreateCommunityAsync(admin, await ApiData.CreateNeighbourhoodChainAsync(admin));
+        var client = PostgresFixture.ClientWith(
+            fixture.Factory, fixture.Tokens.CreateWithCommunityClaim("abc", "communities.manage"));
+
+        var response = await UpdateAsync(client, id, "Changed.");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Coordinator_of_community_A_updates_community_A()
+    {
+        var admin = fixture.AdminClient();
+        var id = await ApiData.CreateCommunityAsync(admin, await ApiData.CreateNeighbourhoodChainAsync(admin));
+
+        var response = await UpdateAsync(fixture.CoordinatorClient(id), id, "Coordinator edit.");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var stored = await ApiData.GetAsync<CommunityDetailDto>(fixture.AnonymousClient(), $"/api/communities/{id}");
+        Assert.Equal("Coordinator edit.", stored.Description);
+    }
+
+    [Fact]
+    public async Task Admin_updates_any_community()
+    {
+        var admin = fixture.AdminClient();
+        var id = await ApiData.CreateCommunityAsync(admin, await ApiData.CreateNeighbourhoodChainAsync(admin));
+
+        var response = await UpdateAsync(admin, id, "Admin edit.");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var stored = await ApiData.GetAsync<CommunityDetailDto>(fixture.AnonymousClient(), $"/api/communities/{id}");
+        Assert.Equal("Admin edit.", stored.Description);
+    }
+
+    private static Task<HttpResponseMessage> UpdateAsync(HttpClient client, int id, string description) =>
+        client.PutAsJsonAsync(
+            "/api/communities",
+            new { Id = id, Name = ApiData.UniqueName("Renamed"), Description = description, ContactEmail = (string?)null, ContactPhone = (string?)null });
 }

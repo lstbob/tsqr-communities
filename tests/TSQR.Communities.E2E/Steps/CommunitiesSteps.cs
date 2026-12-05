@@ -84,6 +84,21 @@ public sealed class CommunitiesSteps(ScenarioState state, CommunitiesState data)
     public Task WhenIQuickRegisterWithTheSameName() =>
         QuickRegister(data.CityName, data.NeighbourhoodName, data.CommunityName);
 
+    [When("I update that community with the description {string}")]
+    public Task WhenIUpdateTheCommunity(string description) =>
+        state.SendAsync(
+            HttpMethod.Put,
+            "/api/communities",
+            JsonSerializer.Serialize(new
+            {
+                id = data.CommunityId,
+                name = data.CommunityName,
+                description,
+                contactEmail = (string?)null,
+                contactPhone = (string?)null
+            }),
+            state.AccessToken);
+
     [Then("the response lists that country")]
     public void ThenTheResponseListsTheCountry() => AssertListed(data.CountryId, data.CountryName);
 

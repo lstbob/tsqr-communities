@@ -67,6 +67,9 @@ public sealed class PostgresFixture : IAsyncLifetime
     public HttpClient ModeratorClient() =>
         ClientWith(Factory, Tokens.Create("communities.manage"));
 
+    public HttpClient CoordinatorClient(int communityId) =>
+        ClientWith(Factory, Tokens.CreateForCommunity(communityId, "communities.manage"));
+
     public HttpClient GeographyOnlyClient() =>
         ClientWith(Factory, Tokens.Create("geography.manage"));
 

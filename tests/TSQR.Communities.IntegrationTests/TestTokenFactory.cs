@@ -9,11 +9,25 @@ public sealed class TestTokenFactory(RSA signingKey, string keyId, string issuer
     public string Create(params string[] permissions) =>
         Create(signingKey, keyId, permissions);
 
+    public string CreateForCommunity(int communityId, params string[] permissions) =>
+        Create(signingKey, keyId, permissions, communityId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+    public string CreateWithCommunityClaim(string communityClaim, params string[] permissions) =>
+        Create(signingKey, keyId, permissions, communityClaim);
+
     public string CreateWithKey(RSA otherKey, params string[] permissions) =>
         Create(otherKey, keyId, permissions);
 
-    private string Create(RSA key, string kid, string[] permissions)
+    private string Create(RSA key, string kid, string[] permissions, string? communityClaim = null)
     {
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = Guid.NewGuid().ToString(),
+            ["permission"] = permissions,
+        };
+        if (communityClaim is not null)
+            claims["community_id"] = communityClaim;
+
         var descriptor = new SecurityTokenDescriptor
         {
             Issuer = issuer,
@@ -22,11 +36,7 @@ public sealed class TestTokenFactory(RSA signingKey, string keyId, string issuer
             SigningCredentials = new SigningCredentials(
                 new RsaSecurityKey(key) { KeyId = kid },
                 SecurityAlgorithms.RsaSha256),
-            Claims = new Dictionary<string, object>
-            {
-                ["sub"] = Guid.NewGuid().ToString(),
-                ["permission"] = permissions,
-            },
+            Claims = claims,
         };
 
         return new JsonWebTokenHandler().CreateToken(descriptor);
