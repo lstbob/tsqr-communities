@@ -273,7 +273,11 @@ public sealed class BackfillMembershipsScriptTests(PostgresFixture fixture) : IA
 
         var result = await RunAsync(missing);
 
+        Assert.True(File.Exists(Path.Combine(RepositoryRoot(), "scripts", "backfill-memberships.sh")),
+            "scripts/backfill-memberships.sh is missing.");
         Assert.NotEqual(0, result.ExitCode);
+        Assert.Contains(missing, result.Output);
+        Assert.DoesNotContain("No such file", result.Output);
         Assert.Empty(await RowsAsync(ana));
     }
 
