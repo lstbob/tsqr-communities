@@ -1,0 +1,22 @@
+# Requirements
+
+- REQ-1 (event): When an authenticated caller joins an active community in which the caller has no membership, the Communities service shall record a joined membership for the caller's sub and return 200 with that community marked as active.
+- REQ-2 (event): When a membership is created, rejoined or made active, the Communities service shall write one MemberJoinedCommunity outbox message with UserId equal to the caller's sub and CommunityId equal to that community, in the same transaction as the membership change.
+- REQ-3 (event): When a caller leaves a community in which the caller has a joined membership, the Communities service shall mark the membership as left and write one MemberLeftCommunity outbox message in the same transaction.
+- REQ-4 (event): When a caller switches the active community to a community in which the caller has a joined membership, the Communities service shall make that community the caller's only active membership.
+- REQ-5 (ubiquitous): The Communities service shall give each event of a membership an OccurredOn in whole microseconds that is strictly later than that membership's JoinedAt, ActivatedAt and LeftAt.
+- REQ-6 (ubiquitous): The Communities service shall take the member's user id only from the caller's sub claim and ignore any user id in the request.
+- REQ-7 (unwanted): If the caller's token has no sub claim or a sub that is not a non-empty UUID, then the Communities service shall reject the membership request with 403.
+- REQ-8 (unwanted): If a membership request has no valid access token, then the Communities service shall reject it with 401.
+- REQ-9 (unwanted): If the community of a join does not exist, then the Communities service shall return 404 with code CommunityNotFound and write no outbox message.
+- REQ-10 (unwanted): If the community of a join or a switch is not active, then the Communities service shall return 400 with code CommunityNotActive and write no outbox message.
+- REQ-11 (unwanted): If the caller already has a joined membership in the community, then the Communities service shall reject the join with 409 and code AlreadyMember and write no outbox message.
+- REQ-12 (unwanted): If the caller has no joined membership in the community, then the Communities service shall reject a leave or a switch with 404 and code MembershipNotFound and write no outbox message.
+- REQ-13 (event): When a caller joins a community that the caller left before, the Communities service shall rejoin the existing membership instead of creating a second one.
+- REQ-14 (event): When a caller lists their memberships, the Communities service shall return a paginated list of only the caller's joined memberships in which exactly one membership, the one with the latest ActivatedAt and then the highest community id, is marked active.
+- REQ-15 (event): When a caller leaves the community that is active, the Communities service shall mark as active the remaining joined membership with the latest ActivatedAt.
+- REQ-16 (unwanted): If a concurrent request already created or changed the same membership, then the Communities service shall return 409 instead of a server error.
+- REQ-17 (state): While RabbitMq:Host is configured, the Communities service shall publish each pending outbox message with its event name as the routing key and mark it processed, or mark it failed with a back-off when the publish fails.
+- REQ-18 (event): When a user who has no community joins an active community, the Communities service shall publish the membership so that the user's next sign-in token carries that community in community_id.
+- REQ-19 (event): When a user switches the active community, the Communities service shall publish the switch so that the user's next sign-in token carries the selected community in community_id.
+- REQ-20 (unwanted): If the caller has a community staff permission and no platform permission, then the Communities service shall reject a join, a leave and a switch with 403 and code StaffCannotChangeCommunity.

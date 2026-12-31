@@ -15,16 +15,23 @@ public sealed class TestTokenFactory(RSA signingKey, string keyId, string issuer
     public string CreateWithCommunityClaim(string communityClaim, params string[] permissions) =>
         Create(signingKey, keyId, permissions, communityClaim);
 
+    public string CreateForUser(Guid sub, params string[] permissions) =>
+        Create(signingKey, keyId, permissions, sub: sub.ToString());
+
+    public string CreateWithoutSub(params string[] permissions) =>
+        Create(signingKey, keyId, permissions, includeSub: false);
+
     public string CreateWithKey(RSA otherKey, params string[] permissions) =>
         Create(otherKey, keyId, permissions);
 
-    private string Create(RSA key, string kid, string[] permissions, string? communityClaim = null)
+    private string Create(RSA key, string kid, string[] permissions, string? communityClaim = null, string? sub = null, bool includeSub = true)
     {
         var claims = new Dictionary<string, object>
         {
-            ["sub"] = Guid.NewGuid().ToString(),
             ["permission"] = permissions,
         };
+        if (includeSub)
+            claims["sub"] = sub ?? Guid.NewGuid().ToString();
         if (communityClaim is not null)
             claims["community_id"] = communityClaim;
 

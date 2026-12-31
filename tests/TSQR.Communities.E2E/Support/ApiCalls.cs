@@ -63,4 +63,19 @@ public static class ApiCalls
         var token = await state.SignInAsAdminAsync();
         await state.SendAsync(method, path, body, token);
     }
+
+    public static async Task<string> SignInAsync(this ScenarioState state, string email, string password)
+    {
+        var body = JsonSerializer.Serialize(new { email, password });
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/auth/login")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json"),
+        };
+        using var response = await state.Api.SendAsync(request);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.True(response.IsSuccessStatusCode, $"Sign-in of {email} failed with status {(int)response.StatusCode}: {text}");
+
+        using var json = JsonDocument.Parse(text);
+        return json.RootElement.GetProperty("accessToken").GetString()!;
+    }
 }
