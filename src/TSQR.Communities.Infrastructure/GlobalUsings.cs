@@ -13,3 +13,4 @@ global using TSQR.Common.DomainKernel;
 global using CommunityId = TSQR.Communities.Domain.Aggregates.CommunityAggregate.CommunityId;
 global using TSQR.Common.Errors;
 global using TSQR.Common.Results;
+global using TSQR.Communities.Domain.Aggregates.MembershipAggregate;

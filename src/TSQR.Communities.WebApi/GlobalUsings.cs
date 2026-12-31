@@ -12,3 +12,4 @@ global using CityId = TSQR.Communities.Domain.Aggregates.CityAggregate.CityId;
 global using NeighbourhoodId = TSQR.Communities.Domain.Aggregates.NeighbourhoodAggregate.NeighbourhoodId;
 global using CommunityId = TSQR.Communities.Domain.Aggregates.CommunityAggregate.CommunityId;
 global using TSQR.Communities.Application.Queries;
+global using TSQR.Communities.Domain.Aggregates.MembershipAggregate;
