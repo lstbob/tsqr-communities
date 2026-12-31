@@ -49,6 +49,14 @@ public sealed class PostgresFixture : IAsyncLifetime
                     $"Init script {script} failed: {result.Stderr}");
         }
 
+        foreach (var migration in MigrationScripts.Find())
+        {
+            var result = await _container.ExecScriptAsync(await File.ReadAllTextAsync(migration));
+            if (result.ExitCode != 0)
+                throw new InvalidOperationException(
+                    $"Migration {Path.GetFileName(migration)} failed: {result.Stderr}");
+        }
+
         Tokens = new TestTokenFactory(_signingKey, KeyId, Issuer, Audience);
         Factory = new CommunitiesApiFactory(this);
     }
@@ -72,6 +80,12 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public HttpClient GeographyOnlyClient() =>
         ClientWith(Factory, Tokens.Create("geography.manage"));
+
+    public HttpClient UserClient(Guid sub) =>
+        ClientWith(Factory, Tokens.CreateForUser(sub));
+
+    public HttpClient NoSubClient() =>
+        ClientWith(Factory, Tokens.CreateWithoutSub());
 
     public HttpClient AnonymousClient() => Factory.CreateClient();
 

@@ -5,6 +5,7 @@ using TSQR.Communities.Infrastructure.Dapper.Mappings;
 using TSQR.Communities.Infrastructure.Dapper.Queries;
 using TSQR.Communities.Infrastructure.Dapper.Repositories;
 using TSQR.Communities.WebApi.Controllers.Dtos;
+using TSQR.Communities.WebApi.Messaging;
 using TSQR.Communities.WebApi.Queries;
 
 TypeHandlerRegistrations.EnsureRegistered();
@@ -30,12 +31,15 @@ builder.Services.AddSingleton<ISqlEntityMapping<Community>, CommunityMapping>();
 
 builder.Services.AddScoped<ILocationRepository, LocationRepository>();
 builder.Services.AddScoped<IRepository<Community, CommunityId>, SqlRepository<Community, CommunityId>>();
+builder.Services.AddScoped<IMembershipRepository, MembershipRepository>();
 
 builder.Services.AddScoped<ICommunityQueries, CommunityQueries>();
 builder.Services.AddScoped<ICommunitySlugQueries, CommunitySlugQueries>();
 builder.Services.AddScoped<IDashboardQueries, DashboardQueries>();
 builder.Services.AddScoped<IGeographyQueries, GeographyQueries>();
+builder.Services.AddScoped<IMembershipQueries, MembershipQueries>();
 
+builder.Services.AddCommunitiesMessaging(builder.Configuration);
 builder.Services.AddApplicationFeatures();
 
 builder.Services.AddScoped<IInteractor<GetDashboardStatsQuery, DashboardStats>, GetDashboardStatsHandler>();

@@ -8,6 +8,8 @@ public static class E2EConfig
 
     public static string AdminPassword => Optional("TSQR_ADMIN_PASSWORD", "ChangeMe!123");
 
+    public static string NoCommunityEmail => Optional("TSQR_E2E_NO_COMMUNITY_EMAIL", "nocommunity@townssquare.local");
+
     private static string Required(string name)
     {
         var value = Environment.GetEnvironmentVariable(name);

@@ -38,3 +38,11 @@ public sealed class PagedResult<T>(List<T> items, int totalCount, int page, int 
     public int Page { get; } = page;
     public int PageSize { get; } = pageSize;
 }
+
+public sealed record MembershipListItem(
+    int CommunityId,
+    string CommunityName,
+    string CommunitySlug,
+    DateTime JoinedAt,
+    DateTime ActivatedAt,
+    bool IsActive);

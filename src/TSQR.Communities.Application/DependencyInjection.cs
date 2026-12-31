@@ -3,6 +3,7 @@ using TSQR.Communities.Application.CountryCommands;
 using TSQR.Communities.Application.CityCommands;
 using TSQR.Communities.Application.NeighbourhoodCommands;
 using TSQR.Communities.Application.CommunityCommands;
+using TSQR.Communities.Application.MembershipCommands;
 
 namespace TSQR.Communities.Application;
 
@@ -37,12 +38,21 @@ public static class DependencyInjection
         return services;
     }
 
+    public static IServiceCollection AddMembershipFeatures(this IServiceCollection services)
+    {
+        services.AddScoped<IInteractor<JoinCommunityCommand, Result<MembershipResult>>, JoinCommunityCommandHandler>();
+        services.AddScoped<IInteractor<LeaveCommunityCommand, Result>, LeaveCommunityCommandHandler>();
+        services.AddScoped<IInteractor<SwitchActiveCommunityCommand, Result<MembershipResult>>, SwitchActiveCommunityCommandHandler>();
+        return services;
+    }
+
     public static IServiceCollection AddApplicationFeatures(this IServiceCollection services)
     {
         services.AddCountryFeatures();
         services.AddCityFeatures();
         services.AddNeighbourhoodFeatures();
         services.AddCommunityFeatures();
+        services.AddMembershipFeatures();
         return services;
     }
 }
